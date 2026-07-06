@@ -161,6 +161,57 @@ export const ENEMY_TYPES: Record<
     size: 40,
     goldReward: 300,
   },
+  // ===== Norse teaser enemies (Yggdrasil event) =====
+  einherjar: {
+    name: "Fallen Einherjar",
+    hp: 350,
+    speed: 45,
+    damage: 25,
+    resist: { frost: 0.3, fire: 0, lightning: 0, elemental: -0.2 },
+    color: "#94A3B8",
+    size: 16,
+    goldReward: 18,
+  },
+  frost_jotun: {
+    name: "Frost Jotun",
+    hp: 1200,
+    speed: 28,
+    damage: 60,
+    resist: { frost: 0.8, fire: -0.5, lightning: 0, elemental: 0 },
+    color: "#7DD3FC",
+    size: 24,
+    goldReward: 35,
+  },
+  raven_spirit: {
+    name: "Huginn Shade",
+    hp: 90,
+    speed: 130,
+    damage: 12,
+    resist: { frost: 0, fire: 0, lightning: -0.5, elemental: 0.3 },
+    color: "#1E293B",
+    size: 11,
+    goldReward: 12,
+  },
+  surtrling: {
+    name: "Surtr's Ember",
+    hp: 220,
+    speed: 70,
+    damage: 20,
+    resist: { frost: -0.5, fire: 0.7, lightning: 0, elemental: 0 },
+    color: "#F97316",
+    size: 14,
+    goldReward: 22,
+  },
+  boss_norse: {
+    name: "Nidhogg, the Wyrm",
+    hp: 14000,
+    speed: 25,
+    damage: 180,
+    resist: { frost: 0.5, fire: 0.5, lightning: 0.3, elemental: 0.3 },
+    color: "#064E3B",
+    size: 44,
+    goldReward: 500,
+  },
 };
 
 // Generate 60 stages across 8 chapters
@@ -265,5 +316,138 @@ function buildStages(): Stage[] {
 export const STAGES: Stage[] = buildStages();
 
 export function getStage(id: number): Stage | undefined {
-  return STAGES.find((s) => s.id === id);
+  // First check standard stages, then event stages
+  return STAGES.find((s) => s.id === id) || YGGDRASIL_EVENT_STAGES.find((s) => s.id === id);
 }
+
+// ===== YGGDRASIL EVENT STAGES (Norse Realm Teaser) =====
+// Live Ops drop — Sprint 13 post-launch content. 5 special event stages
+// that reward Yggdrasil Shards (event currency) instead of standard rewards.
+// Final stage rewards the Spirit Valkyrie teaser hero.
+
+function yggdrasilPath(): { x: number; y: number }[] {
+  // World tree roots — winding path through frozen roots
+  return [
+    { x: 0, y: 0.5 },
+    { x: 0.15, y: 0.5 },
+    { x: 0.15, y: 0.25 },
+    { x: 0.35, y: 0.25 },
+    { x: 0.35, y: 0.75 },
+    { x: 0.55, y: 0.75 },
+    { x: 0.55, y: 0.25 },
+    { x: 0.75, y: 0.25 },
+    { x: 0.75, y: 0.5 },
+    { x: 1.0, y: 0.5 },
+  ];
+}
+
+function yggdrasilSlots(): { x: number; y: number }[] {
+  return [
+    { x: 0.25, y: 0.5 },
+    { x: 0.45, y: 0.5 },
+    { x: 0.65, y: 0.5 },
+    { x: 0.25, y: 0.4 },
+    { x: 0.45, y: 0.4 },
+    { x: 0.65, y: 0.4 },
+    { x: 0.25, y: 0.6 },
+    { x: 0.45, y: 0.6 },
+    { x: 0.65, y: 0.6 },
+    { x: 0.85, y: 0.5 },
+  ];
+}
+
+function buildYggdrasilStages(): Stage[] {
+  const enemyPools = [
+    ["raven_spirit", "einherjar"],
+    ["raven_spirit", "einherjar", "surtrling"],
+    ["einherjar", "surtrling", "frost_jotun"],
+    ["raven_spirit", "einherjar", "surtrling", "frost_jotun"],
+    ["raven_spirit", "einherjar", "surtrling", "frost_jotun", "boss_norse"],
+  ];
+
+  const stageNames = [
+    "Yggdrasil Rift I — Roots of the World Tree",
+    "Yggdrasil Rift II — Huginn's Shadow",
+    "Yggdrasil Rift III — Frost Jotun Awakening",
+    "Yggdrasil Rift IV — Surtr's Approach",
+    "Yggdrasil Rift V — Nidhogg, the Wyrm (Boss)",
+  ];
+
+  const stageDescs = [
+    "The first roots of the World Tree pierce through the dimensional rift. Dispatch the Fallen Einherjar and earn your first Yggdrasil Shards.",
+    "Huginn's shades scout the path ahead. Their speed is unmatched — bring Frost or Lightning to ground them.",
+    "A Frost Jotun stirs beneath the roots. Its frost resistance is legendary; only Fire can melt it swiftly.",
+    "Surtr's Embers ignite the path. They resist Fire strongly — Frost and Lightning are your friends here.",
+    "Nidhogg, the great wyrm that gnaws at Yggdrasil's roots, has emerged. Defeat it to earn the Spirit Valkyrie's loyalty.",
+  ];
+
+  const shardRewards = [80, 120, 180, 240, 500];
+
+  const stages: Stage[] = [];
+  for (let i = 0; i < 5; i++) {
+    const stageId = 9100 + i + 1;
+    const isBoss = i === 4;
+    const pool = enemyPools[i];
+    const waveCount = isBoss ? 5 : 3 + i;
+    const waves: StageWave[] = [];
+
+    for (let w = 0; w < waveCount; w++) {
+      const isLastWave = w === waveCount - 1;
+      const enemies: { type: string; count: number }[] = [];
+
+      if (isBoss && isLastWave) {
+        enemies.push({ type: "boss_norse", count: 1 });
+        enemies.push({ type: "raven_spirit", count: 6 });
+        enemies.push({ type: "einherjar", count: 4 });
+      } else {
+        const enemiesInWave = 6 + i * 2 + w * 2;
+        for (let j = 0; j < enemiesInWave; j++) {
+          const enemyType = pool[Math.floor(Math.random() * (pool.length - (isLastWave ? 0 : 0)))];
+          const existing = enemies.find((e) => e.type === enemyType);
+          if (existing) existing.count++;
+          else enemies.push({ type: enemyType, count: 1 });
+        }
+      }
+
+      waves.push({
+        spawnInterval: Math.max(0.4, 0.9 - i * 0.1),
+        enemies,
+        delay: w === 0 ? 2 : 4,
+        rewardGold: 30 + i * 10 + w * 5,
+        rewardEssence: 10 + i * 5 + w * 3,
+      });
+    }
+
+    stages.push({
+      id: stageId,
+      chapter: 100, // event chapter
+      stageInChapter: i + 1,
+      realm: "neutral_zones", // Yggdrasil realm is its own visual style but uses neutral_zones enum for now
+      name: stageNames[i],
+      description: stageDescs[i],
+      difficulty: (3 + i) as 1 | 2 | 3 | 4 | 5,
+      path: yggdrasilPath(),
+      slots: yggdrasilSlots(),
+      waves,
+      startGold: 400 + i * 50,
+      startEssence: 80 + i * 20,
+      firstClearGold: 50 + i * 20,
+      firstClearEssence: 15 + i * 5,
+      firstClearRunestone: 0,
+      requiresStage: i === 0 ? 0 : 9100 + i, // sequential unlock within event
+    });
+  }
+
+  return stages;
+}
+
+export const YGGDRASIL_EVENT_STAGES: Stage[] = buildYggdrasilStages();
+
+// Yggdrasil event reward tiers
+export const YGGDRASIL_REWARD_TIERS = [
+  { tier: 1, cost: 200, reward: { gold: 1000, essence: 300 }, label: "Warrior's Offering" },
+  { tier: 2, cost: 500, reward: { gold: 2500, essence: 800, runestones: 50 }, label: "Hero's Tribute" },
+  { tier: 3, cost: 1000, reward: { gold: 5000, gems: 500, heroId: "spirit_valkyrie" }, label: "Valkyrie's Bond — Spirit Valkyrie Hero" },
+  { tier: 4, cost: 2000, reward: { gold: 10000, gems: 1500, runestones: 200 }, label: "Allfather's Gift" },
+];
+

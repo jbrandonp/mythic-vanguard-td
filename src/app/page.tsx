@@ -20,6 +20,7 @@ import { InnerCityScreen } from "@/components/screens/InnerCityScreen";
 import { BattlePassScreen } from "@/components/screens/BattlePassScreen";
 import { ShopScreen } from "@/components/screens/ShopScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
+import { YggdrasilEventScreen } from "@/components/screens/YggdrasilEventScreen";
 import { Toast } from "@/components/game/Toast";
 import { TopBar } from "@/components/game/TopBar";
 
@@ -55,6 +56,7 @@ export default function Page() {
         {screen === "battle_pass" && <BattlePassScreen />}
         {screen === "shop" && <ShopScreen />}
         {screen === "settings" && <SettingsScreen />}
+        {screen === "yggdrasil_event" && <YggdrasilEventScreen />}
       </main>
       <Toast />
     </div>

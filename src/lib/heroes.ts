@@ -679,6 +679,31 @@ export const HEROES: HeroDef[] = [
     skillType: "frost_nova",
     skillMagnitude: 0.3,
   },
+
+  // ============ NORSE TEASER (Yggdrasil Event Exclusive) ============
+  // Reserved for post-launch Norse Realm expansion. Teaser hero earnable
+  // via the Yggdrasil Rift event (Sprint 13 / Live Ops drop).
+  {
+    id: "spirit_valkyrie",
+    name: "Spirit Valkyrie",
+    pantheon: "neutral", // Will move to "norse" pantheon when full Norse Realm launches
+    role: "magic_dps",
+    rarity: "legendary",
+    element: "lightning",
+    hp: 1250,
+    damage: 195,
+    attackRange: 210,
+    attackSpeed: 1.2,
+    moveSpeed: 70,
+    skillName: "Valhalla's Call",
+    skillDesc: "AoE lightning storm — 6 strikes of celestial lightning hit random enemies, ignoring 30% of resistances.",
+    skillCooldown: 16,
+    pullWeight: 0, // Not in standard gacha pool — event-only
+    lore: "A Valkyrie who descended through the Yggdrasil rift, choosing warriors for an unseen hall. Her loyalty belongs to whichever Warden proves worthy.",
+    color: "#10B981",
+    skillType: "chain_lightning",
+    skillMagnitude: 4.8,
+  },
 ];
 
 export const HERO_BY_ID: Record<string, HeroDef> = Object.fromEntries(

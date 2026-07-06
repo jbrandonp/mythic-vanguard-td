@@ -28,6 +28,7 @@ model Player {
   essenceShards Int      @default(100)
   runestones    Int      @default(50)
   gems          Int      @default(0) // premium currency (real-money)
+  yggdrasilShards Int    @default(0) // event currency — Yggdrasil Rift (Norse teaser)
 
   // progression
   campaignStage Int      @default(1) // highest unlocked stage

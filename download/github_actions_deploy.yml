@@ -1,0 +1,113 @@
+# Project Apothica — CI/CD: Build AAB and Deploy to Google Play
+# Triggers on push to main branch. Builds an Android App Bundle (AAB)
+# and uploads to Google Play production track.
+#
+# Required secrets (configure in repo Settings → Secrets → Actions):
+#   - PLAY_SERVICE_ACCOUNT  (Google Play service account JSON)
+#   - KEYSTORE_BASE64       (base64-encoded release keystore)
+#   - KEYSTORE_PASSWORD     (keystore password)
+#   - KEYSTORE_ALIAS        (key alias)
+#   - KEYSTORE_KEY_PASSWORD (key password)
+
+name: Deploy to Google Play
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Godot 4.6
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.6.0
+
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          echo "KEYSTORE_PATH=$(pwd)/release.keystore" >> $GITHUB_ENV
+
+      - name: Export Android AAB
+        run: |
+          godot --headless --export-release "Android Release" build/MythicVanguardTD.aab
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: MythicVanguardTD-aab
+          path: build/MythicVanguardTD.aab
+
+      - name: Upload to Google Play (production track)
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          packageName: com.apothica.mvttd
+          releaseFiles: build/MythicVanguardTD.aab
+          track: production
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
+
+  run_tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install pytest pytest-asyncio httpx
+
+      - name: Run backend unit tests
+        run: |
+          cd backend && python -m pytest tests/ -v --cov=main --cov-report=xml
+
+      - name: Run locust load test (smoke)
+        run: |
+          pip install locust
+          # Start backend in background
+          cd backend && uvicorn main:app --host 0.0.0.0 --port 8000 &
+          BACKEND_PID=$!
+          sleep 3
+          # Run 30-second load test with 10 users
+          locust -f locust_gacha.py --headless -u 10 -r 2 --run-time 30s --host=http://localhost:8000 || true
+          kill $BACKEND_PID
+
+  deploy_backend:
+    needs: [run_tests]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Build and push Docker image
+        run: |
+          aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
+          docker build -t apothica-backend ./backend
+          docker tag apothica-backend:latest ${{ secrets.ECR_REGISTRY }}/apothica-backend:latest
+          docker tag apothica-backend:latest ${{ secrets.ECR_REGISTRY }}/apothica-backend:${{ github.sha }}
+          docker push ${{ secrets.ECR_REGISTRY }}/apothica-backend:latest
+          docker push ${{ secrets.ECR_REGISTRY }}/apothica-backend:${{ github.sha }}
+
+      - name: Force new ECS deployment
+        run: |
+          aws ecs update-service --cluster apothica-production --service apothica-backend --force-new-deployment

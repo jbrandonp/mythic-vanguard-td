@@ -1,10 +1,31 @@
 // Project Apothica — Tower Defense Battle Engine
 // Pure TypeScript simulation — renders to <canvas>. Server-authoritative currency
 // grants are submitted AFTER the battle concludes (via /api/campaign/complete).
+// Hero balance overrides are fetched from /api/config (Live Ops remote config).
 
 import { HeroDef, ELEMENT_COLOR } from "@/lib/heroes";
 import { Stage, ENEMY_TYPES } from "@/lib/campaign";
 import { RUNE_BY_ID } from "@/lib/runes";
+
+// Cached Live Ops balance overrides (fetched once at battle start)
+let _balanceOverrides: Record<string, { base_damage_multiplier?: number; rune_scaling_multiplier?: number }> | null = null;
+
+export async function fetchBalanceOverrides(): Promise<void> {
+  try {
+    const res = await fetch("/api/config");
+    if (res.ok) {
+      const data = await res.json();
+      _balanceOverrides = data.hero_balance_overrides || {};
+    }
+  } catch {
+    _balanceOverrides = {};
+  }
+}
+
+export function getBalanceOverride(heroId: string): { base_damage_multiplier?: number; rune_scaling_multiplier?: number } {
+  if (!_balanceOverrides) return {};
+  return _balanceOverrides[heroId] || {};
+}
 
 export interface BattleHeroInstance {
   heroDef: HeroDef;
@@ -160,6 +181,13 @@ export function placeTower(state: BattleState, heroInst: BattleHeroInstance, slo
 
   const mods = computeRuneMods(heroInst.runes);
   const levelMult = 1 + (heroInst.level - 1) * 0.08;
+  // Apply Live Ops balance overrides (server-side remote config)
+  const override = getBalanceOverride(heroInst.heroDef.id);
+  const balanceMult = override.base_damage_multiplier ?? 1.0;
+  // Rune scaling override — reduces effectiveness of runes for specific heroes (e.g. Zeus)
+  const runeScaleOverride = override.rune_scaling_multiplier ?? 1.0;
+  const effectiveDamageMult = 1 + (mods.damageMult - 1) * runeScaleOverride;
+
   state.towers.push({
     id: state.towers.length + 1,
     heroDef: heroInst.heroDef,
@@ -167,7 +195,7 @@ export function placeTower(state: BattleState, heroInst: BattleHeroInstance, slo
     slotIndex,
     x: slot.x,
     y: slot.y,
-    damage: Math.round(heroInst.heroDef.damage * levelMult * mods.damageMult),
+    damage: Math.round(heroInst.heroDef.damage * levelMult * effectiveDamageMult * balanceMult),
     attackRange: Math.round(heroInst.heroDef.attackRange * mods.rangeMult),
     attackSpeed: heroInst.heroDef.attackSpeed * mods.attackSpeedMult,
     attackCooldown: 0,
@@ -176,7 +204,7 @@ export function placeTower(state: BattleState, heroInst: BattleHeroInstance, slo
     shield: 0,
     skillCooldown: 0,
     skillReadyAt: state.elapsed + 3, // initial 3s delay
-    damageMult: mods.damageMult,
+    damageMult: effectiveDamageMult * balanceMult,
     hpMult: mods.hpMult,
     attackSpeedMult: mods.attackSpeedMult,
     rangeMult: mods.rangeMult,

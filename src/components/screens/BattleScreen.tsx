@@ -17,6 +17,7 @@ import {
   updateBattle,
   computeRuneMods,
   BattleHeroInstance,
+  fetchBalanceOverrides,
 } from "@/lib/battle-engine";
 
 const CANVAS_W = 1000;
@@ -233,8 +234,11 @@ export function BattleScreen() {
       return { heroDef, level: owned?.level || 1, runes };
     });
 
-    stateRef.current = createBattle(stage, squad);
-    forceRender((n) => n + 1);
+    // Fetch Live Ops balance overrides before creating battle state
+    fetchBalanceOverrides().then(() => {
+      stateRef.current = createBattle(stage, squad);
+      forceRender((n) => n + 1);
+    });
   }, []);
 
   // Game loop

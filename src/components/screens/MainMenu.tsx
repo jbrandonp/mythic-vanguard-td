@@ -97,6 +97,11 @@ export function MainMenu() {
       desc: "Currency packs, cosmetics, battle pass.",
       unlocked: true,
     },
+    {
+      id: "yggdrasil_event", label: "Yggdrasil Rift", icon: "🌳", color: "from-emerald-600 to-teal-700",
+      desc: `Limited-time Norse event! ${player.yggdrasilShards || 0} ◈ shards collected.`,
+      unlocked: true,
+    },
   ];
 
   return (
@@ -119,6 +124,25 @@ export function MainMenu() {
             </button>
           </div>
         )}
+
+        {/* Yggdrasil event banner */}
+        <button
+          onClick={() => setScreen("yggdrasil_event")}
+          className="w-full text-left rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-r from-emerald-950/80 to-teal-950/80 p-4 sm:p-5 hover:scale-[1.01] transition"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-emerald-300 font-bold text-sm flex items-center gap-2">
+                <span className="text-lg">🌳</span>
+                <span>Limited-Time Event: Festival of Heavens — Yggdrasil Rift</span>
+              </div>
+              <div className="text-xs text-slate-300 mt-1">
+                Norse realm teaser! 5 new stages, new enemies, exclusive Spirit Valkyrie hero. {player.yggdrasilShards || 0} ◈ shards collected.
+              </div>
+            </div>
+            <div className="text-emerald-300 text-sm font-bold whitespace-nowrap">Enter →</div>
+          </div>
+        </button>
 
         {/* Hero banner */}
         <div className="rounded-2xl bg-gradient-to-br from-purple-900/60 via-slate-900/60 to-amber-900/40 border border-slate-700/50 p-6 sm:p-8">

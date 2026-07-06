@@ -22,7 +22,9 @@ export type Screen =
   | "inner_city"
   | "battle_pass"
   | "shop"
-  | "settings";
+  | "settings"
+  | "yggdrasil_event"
+  | "guild";
 
 export interface PlayerState {
   id: string;
@@ -33,6 +35,7 @@ export interface PlayerState {
   essenceShards: number;
   runestones: number;
   gems: number;
+  yggdrasilShards: number;
   campaignStage: number;
   towerClimbFloor: number;
   rankedRating: number;

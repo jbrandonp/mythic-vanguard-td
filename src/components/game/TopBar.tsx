@@ -23,6 +23,15 @@ export function TopBar() {
           <CurrencyChip label="GOLD" value={player.gold} color="text-amber-400" />
           <CurrencyChip label="ESS" value={player.essenceShards} color="text-emerald-400" />
           <CurrencyChip label="RUNE" value={player.runestones} color="text-purple-400" />
+          {(player as any).yggdrasilShards > 0 && (
+            <button
+              onClick={() => setScreen("yggdrasil_event")}
+              className="px-2 py-1 rounded-md bg-slate-800/60 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+            >
+              <span className="text-emerald-400 font-bold">{(player as any).yggdrasilShards}</span>
+              <span className="text-[9px] text-slate-500 ml-1">◈</span>
+            </button>
+          )}
           <button
             onClick={() => setScreen("shop")}
             className="px-2 py-1 rounded-md bg-slate-800/60 border border-pink-500/30 hover:bg-pink-500/20 transition"

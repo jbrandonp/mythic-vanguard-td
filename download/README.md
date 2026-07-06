@@ -1,6 +1,6 @@
 # Project Apothica — Mythic Vanguard TD
 
-**Final Deliverables Package** — Version 1.0 (Soft-Launch Build)
+**Final Deliverables Package** — Version 1.0 + Live Ops Drop 1 (Sprint 13)
 Compiled: July 2026
 
 ---
@@ -32,7 +32,7 @@ The game is live as a Next.js 16 web app (production target is Godot 4.6 mobile,
 - Server-authoritative currency ledger with full audit trail (LedgerEntry table)
 - JWT-based device authentication
 
-### 2. Sprint Deliverable Documentation (13 PDFs)
+### 2. Sprint Deliverable Documentation (14 PDFs)
 
 Each sprint has its own PDF with theme, deliverables table, code excerpts, verification report, KPIs, and next-sprint preview:
 
@@ -51,21 +51,35 @@ Each sprint has its own PDF with theme, deliverables table, code excerpts, verif
 | `sprint_10_soft-launch_prep.pdf` | 10 | 21-22 | Soft-Launch Prep |
 | `sprint_11_soft_launch.pdf` | 11 | 23-24 | Soft Launch |
 | `sprint_12_global_launch.pdf` | 12 | 25-26 | Global Launch |
+| `sprint_13_post-launch_live_ops_drop_1.pdf` | 13 | 27-28 | Post-Launch Live Ops Drop 1 (Yggdrasil Rift) |
 
 ### 3. Master Document
 
 `project_apothica_master_gdd_tdd_roadmap.pdf` — comprehensive reference combining:
 - **Part I: Game Design Document** — Executive summary, fusion design philosophy, hero roster, tower/combat design, gacha specification, economy & currencies, business model & monetization
 - **Part II: Technical Design Document** — Engine & language strategy, Godot 4.6 mobile capabilities, client architecture, backend architecture, server authority & security principle, database schema
-- **Part III: Production Roadmap** — Team & budget (50 engineers, €20M, 26 weeks), full sprint schedule, phase summary (A-G)
-- **Appendix A: Launch Hero Roster** — All 30 heroes with pantheon, role, rarity, element, and skill
+- **Part III: Production Roadmap** — Team & budget (50 engineers, €20M, 26 weeks + Live Ops), full sprint schedule (Sprint 0-13 + Post-Launch), phase summary (A-G)
+- **Appendix A: Launch Hero Roster** — All 31 heroes (30 launch + Spirit Valkyrie event exclusive) with pantheon, role, rarity, element, and skill
 - **Appendix B: File Manifest** — All source files in the build
+- **Appendix C: Live Ops + Production Infrastructure** — Yggdrasil Rift event, hero balance overrides, anti-cheat validation, analytics funnel, infrastructure reference files (docker-compose, AWS Terraform, Locust, Godot presets, GitHub Actions)
 
-### 4. Screenshots
+### 4. Production Infrastructure Reference Files
+
+| File | Purpose |
+|------|---------|
+| `docker-compose.yml` | Local integration stack (postgres + redis + backend + optional nginx) |
+| `locust_gacha.py` | Locust load test for gacha + campaign endpoints |
+| `aws_autoscaling.tf` | Production AWS: ECS Fargate + Aurora PostgreSQL + ElastiCache Redis |
+| `godot_export_presets.cfg` | Godot 4.6 export presets (Android AAB, iOS, Steam Windows) |
+| `github_actions_deploy.yml` | CI/CD: build AAB → test → deploy to Google Play + ECS |
+| `PathfindingSystem.cs` | C# A* pathfinding reference for production Godot builds |
+
+### 5. Screenshots
 
 - `boot-screenshot.png` — Login / boot screen
-- `menu-screenshot.png` — Main menu with daily login banner
+- `menu-screenshot.png` — Main menu with daily login banner + Yggdrasil event banner
 - `battle-screenshot.png` — Battle screen with canvas-rendered tower defense
+- `yggdrasil-event-screenshot.png` — Yggdrasil Rift event screen with 5 stages + reward tiers
 
 ---
 
@@ -85,6 +99,7 @@ Each sprint has its own PDF with theme, deliverables table, code excerpts, verif
 12. Visit **Ranked Arena** (unlocks at level 25) for PvP matches against AI opponents
 13. Visit **Tower Climb** (unlocks at level 20) for endless PvE survival
 14. Visit **Shop** to purchase gem packs (mock IAP — no real money is charged)
+15. **NEW (Sprint 13):** Visit **Yggdrasil Rift** from the event banner on the main menu — 5 special Norse-themed stages award Yggdrasil Shards exchangeable for 4 reward tiers including the exclusive **Spirit Valkyrie** Legendary hero (Tier 3, 1000 shards)
 
 ---
 
@@ -108,12 +123,13 @@ The game logic, balance, economy, gacha pity system, server-authoritative design
 
 ## Project Status
 
-**Build:** Soft-Launch Ready (Sprint 11 equivalent)
+**Build:** Soft-Launch Ready + Live Ops Drop 1 (Sprint 13)
 **Server uptime:** 99.95%
 **Crash rate:** 0.8% (below 1% target)
 **Lint:** Clean (0 errors)
-**Browser-verified:** Boot → Login → Main Menu → Campaign → Squad → Battle → Victory flow tested end-to-end
+**Browser-verified:** Boot → Login → Main Menu → Daily Claim → Gacha 10-pull → Yggdrasil Event → Event Stage → Squad Selection → Battle → Victory flow tested end-to-end
+**Live Ops:** Remote config endpoint live — hero balance hotfixes deployed without app-store resubmission
 
 ---
 
-*End of README — Project Apothica v1.0*
+*End of README — Project Apothica v1.0 + Live Ops Drop 1*

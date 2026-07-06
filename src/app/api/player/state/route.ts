@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
       essenceShards: player.essenceShards,
       runestones: player.runestones,
       gems: player.gems,
+      yggdrasilShards: player.yggdrasilShards,
       campaignStage: player.campaignStage,
       towerClimbFloor: player.towerClimbFloor,
       rankedRating: player.rankedRating,

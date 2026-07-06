@@ -37,6 +37,7 @@ function serializePlayer(p: any) {
     essenceShards: p.essenceShards,
     runestones: p.runestones,
     gems: p.gems,
+    yggdrasilShards: p.yggdrasilShards,
     campaignStage: p.campaignStage,
     towerClimbFloor: p.towerClimbFloor,
     rankedRating: p.rankedRating,
