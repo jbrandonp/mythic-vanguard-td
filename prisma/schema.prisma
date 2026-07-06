@@ -1,0 +1,280 @@
+// Project Apothica — Mythic Vanguard TD
+// Prisma schema for the full game backend
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ===== Account & Auth =====
+
+model Player {
+  id            String   @id @default(cuid())
+  deviceId      String   @unique
+  username      String
+  level         Int      @default(1)
+  xp            Int      @default(0)
+  createdAt     DateTime @default(now())
+  lastLoginAt   DateTime @default(now())
+  sevenDayLogin Int      @default(0) // tracks 7-day onboarding gift progress (0..7)
+  jwtSecret     String   @default("")
+
+  // currencies
+  gold          Int      @default(500)
+  essenceShards Int      @default(100)
+  runestones    Int      @default(50)
+  gems          Int      @default(0) // premium currency (real-money)
+
+  // progression
+  campaignStage Int      @default(1) // highest unlocked stage
+  towerClimbFloor Int    @default(0)
+  rankedRating   Int     @default(1000)
+  pvpWins        Int     @default(0)
+  pvpLosses      Int     @default(0)
+
+  // gacha state
+  pityCounterLegendary Int @default(0)
+  pityCounterEpic      Int @default(0)
+  totalPulls           Int @default(0)
+
+  // battle pass
+  battlePassOwned       Boolean @default(false)
+  battlePassXp          Int     @default(0)
+
+  // relations
+  heroInstances  HeroInstance[]
+  ledgerEntries  LedgerEntry[]
+  gachaPulls     GachaPull[]
+  squads         Squad[]
+  matchesA       Match[]      @relation("PlayerA")
+  matchesB       Match[]      @relation("PlayerB")
+  innerCity      InnerCity?
+  battlePassClaims BattlePassClaim[]
+  dailyStreak    DailyStreak?
+  guildMember    GuildMember?
+
+  @@index([deviceId])
+}
+
+// ===== Hero Catalog (static-ish, can be edited via Live Ops) =====
+
+model HeroTemplate {
+  id          String   @id
+  name        String
+  pantheon    String   // "eastern" | "greco_roman" | "neutral"
+  role        String   // "tank" | "magic_dps" | "healer" | "buffer"
+  rarity      String   // "common" | "rare" | "epic" | "legendary"
+  element     String   // "frost" | "fire" | "lightning" | "elemental"
+  // base stats
+  hp          Int
+  damage      Int
+  attackRange Int
+  attackSpeed Float
+  moveSpeed   Int
+  skillName   String
+  skillDesc   String
+  // rarity-weighted gacha weight (0..1000)
+  pullWeight  Int
+  lore        String
+  color       String // primary color for canvas rendering
+
+  instances   HeroInstance[]
+}
+
+model HeroInstance {
+  id           String   @id @default(cuid())
+  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId     String
+  template     HeroTemplate @relation(fields: [heroTemplateId], references: [id])
+  heroTemplateId String
+  level        Int      @default(1)
+  xp           Int      @default(0)
+  stars        Int      @default(1) // ascension 1..5
+  // rune slots (3 max)
+  runeSlots    String   @default("[null,null,null]") // JSON array of rune ids
+  ownedAt      DateTime @default(now())
+
+  @@index([playerId])
+}
+
+model Rune {
+  id          String   @id @default(cuid())
+  playerId    String
+  name        String
+  description String
+  category    String   // "control" | "burst" | "sustain"
+  // stat modifiers
+  damagePct   Int      @default(0)
+  hpPct       Int      @default(0)
+  attackSpeedPct Int   @default(0)
+  rangePct    Int      @default(0)
+  cooldownPct Int      @default(0)
+  rarity      String   @default("common")
+  createdAt   DateTime @default(now())
+
+  @@index([playerId])
+}
+
+// ===== Economy / Ledger =====
+
+model LedgerEntry {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId   String
+  currency   String   // "gold" | "essence_shards" | "runestones" | "gems"
+  amount     Int      // signed (+/-)
+  source     String   // "story" | "ranked_ladder" | "dungeon_replay" | "gacha_refund" | "iap" | "battle_pass" | "daily_login" | "admin"
+  refNote    String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([playerId, createdAt])
+}
+
+// ===== Gacha Audit Log =====
+
+model GachaPull {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId   String
+  bannerId   String
+  heroTemplateId String
+  rarity     String
+  pityBeforeLegendary Int
+  pityBeforeEpic      Int
+  createdAt  DateTime @default(now())
+
+  @@index([playerId, createdAt])
+}
+
+// ===== Squads (loadouts) =====
+
+model Squad {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId   String
+  name       String
+  slot1      String?  // HeroInstance id
+  slot2      String?
+  slot3      String?
+  slot4      String?
+  slot5      String?
+  isPvP      Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([playerId])
+}
+
+// ===== Matches (PvP) =====
+
+model Match {
+  id         String   @id @default(cuid())
+  playerA    Player   @relation("PlayerA", fields: [playerAId], references: [id])
+  playerAId  String
+  playerB    Player   @relation("PlayerB", fields: [playerBId], references: [id])
+  playerBId  String
+  // PvP simulation: store squad snapshots as JSON
+  squadAJson String
+  squadBJson String
+  winnerId   String?
+  scoreA     Int      @default(0)
+  scoreB     Int      @default(0)
+  ratingDeltaA Int    @default(0)
+  status     String   @default("pending") // "pending" | "completed"
+  createdAt  DateTime @default(now())
+  completedAt DateTime?
+
+  @@index([playerAId])
+  @@index([playerBId])
+}
+
+// ===== Inner-City Expansion (Meta building) =====
+
+model InnerCity {
+  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId     String   @id
+  goldMineLvl  Int      @default(1)
+  essenceWellLvl Int    @default(1)
+  runestoneQuarryLvl Int @default(1)
+  barracksLvl  Int      @default(1)
+  workshopLvl  Int      @default(1)
+  lastCollectedAt DateTime @default(now())
+
+  // tech tree flags
+  techFlags    String   @default("[]") // JSON array of unlocked tech ids
+}
+
+// ===== Battle Pass =====
+
+model BattlePassClaim {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId   String
+  tier       Int
+  track      String   // "free" | "premium"
+  rewardJson String
+  claimedAt  DateTime @default(now())
+
+  @@unique([playerId, tier, track])
+}
+
+// ===== Daily Streak / Onboarding =====
+
+model DailyStreak {
+  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId     String   @id
+  currentStreak Int     @default(0)
+  lastClaimDate String  // YYYY-MM-DD
+  totalClaims  Int      @default(0)
+}
+
+// ===== Guilds =====
+
+model Guild {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  tag        String   @unique
+  description String  @default("")
+  leaderId   String
+  createdAt  DateTime @default(now())
+  members    GuildMember[]
+  dungeonState String @default("{}") // JSON: progress, current boss, etc.
+}
+
+model GuildMember {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId   String   @unique
+  guild      Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guildId    String
+  role       String   @default("member") // "leader" | "officer" | "member"
+  joinedAt   DateTime @default(now())
+}
+
+// ===== Tower Climb Ladder (PvE endless) =====
+
+model TowerClimbRecord {
+  id         String   @id @default(cuid())
+  playerId   String
+  floor      Int
+  clearedAt  DateTime @default(now())
+
+  @@index([playerId])
+}
+
+// ===== IAP Catalog (Live Ops tunable) =====
+
+model IAPProduct {
+  id          String   @id
+  sku         String   @unique
+  priceUsd    Float
+  gems        Int
+  bonusGems   Int      @default(0)
+  label       String
+  description String
+  tier        String   // "small" | "mid" | "whale"
+  active      Boolean  @default(true)
+}

@@ -1,0 +1,402 @@
+     1→     1→     1→# Project Apothica
+     2→     2→     2→
+     3→     3→     3→## Master Design & Production Document — *Mythic Vanguard TD*
+     4→     4→     4→
+     5→     5→     5→> **About this document:** Project Apothica is the single consolidated reference for everything decided so far on *Mythic Vanguard TD*, a mythological hero-collection tower defense game. It merges the original fusion-design rationale, the full Game Design Document, the Technical Design Document, the production pipeline, the locked business/production parameters, and the sprint-by-sprint schedule into one structured file. Nothing below is new content — it is the existing project record, reorganized for fast reference.
+     6→     6→     6→
+     7→     7→     7→| | |
+     8→     8→     8→|---|---|
+     9→     9→     9→| **Document type** | GDD + TDD + Production Roadmap + Decision Log |
+    10→    10→    10→| **Working title (in-game)** | Mythic Vanguard TD |
+    11→    11→    11→| **In-fiction world** | Aethermoor |
+    12→    12→    12→| **Project/document codename** | Apothica |
+    13→    13→    13→| **Compiled** | July 6, 2026 |
+    14→    14→    14→| **Production stage** | Parameters locked (50-engineer team, €20M budget, 6-month timeline); Sprint 0–4 detailed, Sprint 5–12 scheduled at theme level; client + backend starter-code skeletons delivered |
+    15→    15→    15→
+    16→    16→    16→---
+    17→    17→    17→
+    18→    18→    18→## Table of Contents
+    19→    19→    19→
+    20→    20→    20→**0.** Project Snapshot
+    21→    21→    21→
+    22→    22→    22→**Part I — Game Design Document**
+    23→    23→    23→1. Elevator Pitch
+    24→    24→    24→2. Fusion Design Philosophy — What Came From Where
+    25→    25→    25→3. Setting & Narrative Framework
+    26→    26→    26→4. Core Gameplay Loop
+    27→    27→    27→5. Hero Roster & Faction System
+    28→    28→    28→6. Tower & Combat Design
+    29→    29→    29→7. Progression & Meta-Systems
+    30→    30→    30→8. Game Economy & Currencies
+    31→    31→    31→9. Business Model & Monetization Philosophy
+    32→    32→    32→10. Game Modes & Content Structure
+    33→    33→    33→11. UI/UX & Art Direction
+    34→    34→    34→12. Level Design Philosophy
+    35→    35→    35→13. Target Audience & Market Positioning
+    36→    36→    36→
+    37→    37→    37→**Part II — Locked Production Parameters**
+    38→    38→    38→1. Team & Resources
+    39→    39→    39→2. Engine & Tech Stack
+    40→    40→    40→3. Art & Audio Direction
+    41→    41→    41→4. Roster & Content Volume
+    42→    42→    42→5. Monetization Details
+    43→    43→    43→6. Platform & Launch Strategy
+    44→    44→    44→
+    45→    45→    45→**Part III — Technical Design Document**
+    46→    46→    46→1. Engine & Language Strategy
+    47→    47→    47→2. Godot 4.6 Mobile Capabilities
+    48→    48→    48→3. Client-Side Architecture
+    49→    49→    49→4. Backend Architecture
+    50→    50→    50→5. Starter Code Skeletons (Delivered)
+    51→    51→    51→6. Export & Store Submission Requirements
+    52→    52→    52→7. Server Authority & Security Principle
+    53→    53→    53→8. Early-Stage Risk Notes
+    54→    54→    54→
+    55→    55→    55→**Part IV — Production Pipeline (Phases A–G)**
+    56→    56→    56→
+    57→    57→    57→**Part V — Sprint-by-Sprint Schedule**
+    58→    58→    58→
+    59→    59→    59→**Appendix A** — Original 30 Clarifying Questions & Resolutions
+    60→    60→    60→**Appendix B** — Fusion Sources vs. Reference Titles
+    61→    61→    61→**Appendix C** — Sources Cited During Research
+    62→    62→    62→
+    63→    63→    63→---
+    64→    64→    64→
+    65→    65→    65→## 0. Project Snapshot
+    66→    66→    66→
+    67→    67→    67→| Category | Locked Decision |
+    68→    68→    68→|---|---|
+    69→    69→    69→| Working title | Mythic Vanguard TD |
+    70→    70→    70→| In-fiction world | Aethermoor |
+    71→    71→    71→| Player role | "Warden" — recruits and unites mythological figures against a shared invasive threat |
+    72→    72→    72→| Genre | Tower Defense + Hero Collection RPG + Light City-Building |
+    73→    73→    73→| Engine | Godot 4.6 |
+    74→    74→    74→| Languages | GDScript (majority of gameplay/UI) + C# (performance-critical modules) |
+    75→    75→    75→| Backend | Self-hosted, Python (FastAPI) + PostgreSQL, on AWS or GCP |
+    76→    76→    76→| Launch platform | Android only (core architecture kept platform-agnostic for future iOS/Steam) |
+    77→    77→    77→| Business model | Commercial live-service, gacha-hybrid |
+    78→    78→    78→| Team | 50 engineers across Client/Gameplay, Backend/Infra, Art/Content, QA, Live Ops |
+    79→    79→    79→| Budget | €20,000,000 |
+    80→    80→    80→| Timeline | 6 months / 26 weeks / Sprint 0 → Sprint 12 (2-week sprints) + ongoing Live Ops |
+    81→    81→    81→| Launch heroes | 30, across 3 pantheons, 4 rarity tiers |
+    82→    82→    82→| Launch realms | 3 (Eastern Heavens, Olympian Peaks, Shattered Neutral Zones) |
+    83→    83→    83→| Launch campaign | 8–10 chapters (~60–80 stages) |
+    84→    84→    84→| Currencies | Gold, Essence Shards, Runestones (3 total) |
+    85→    85→    85→| Top-rarity gacha pity | 2.5% base rate, soft pity at pull 60, hard pity at pull 75 |
+    86→    86→    86→| Monetization | Cosmetics + convenience + capped time-savers + battle pass; **no ads** |
+    87→    87→    87→| Soft-launch region | Android-heavy, price-sensitive market (Philippines / Indonesia / Brazil) |
+    88→    88→    88→| PvP at launch | Ranked Arena: yes. Guild Dungeons: deferred to first post-launch update |
+    89→    89→    89→| Post-launch cadence | Biweekly content updates |
+    90→    90→    90→
+    91→    91→    91→---
+    92→    92→    92→
+    93→    93→    93→## PART I — GAME DESIGN DOCUMENT (GDD)
+    94→    94→    94→
+    95→    95→    95→### 1. Elevator Pitch
+    96→    96→    96→
+    97→    97→    97→*Mythic Vanguard TD* is a mythological hero-collection tower defense game where players build cross-pantheon squads — Chinese deities, Greco-Roman legends, and neutral spirits — to defend against invading forces across richly themed maps. It combines deep tactical customization with a monetization model deliberately designed to never create a meaningful whale-vs-F2P power gap.
+    98→    98→    98→
+    99→    99→    99→The genre fusion is **Tower Defense + Hero Collection RPG + Light City-Building**, deliberately avoiding the heaviest gacha-grind layers of its source titles while keeping every system that added genuine strategic richness.
+   100→   100→   100→
+   101→   101→   101→### 2. Fusion Design Philosophy — What Came From Where
+   102→   102→   102→
+   103→   103→   103→The design fuses three existing mobile games, keeping each one's best-liked systems and surgically removing the specific mechanics that generated player frustration or a pay-to-win perception.
+   104→   104→   104→
+   105→   105→   105→**System-by-system fusion table:**
+   106→   106→   106→
+   107→   107→   107→| System | Source Game | Kept or Removed | Reason |
+   108→   108→   108→|---|---|---|---|
+   109→   109→   109→| Mythological hero roster | Monster Alliance Meng | **Kept** | Broad appeal, no downside identified |
+   110→   110→   110→| Value pack (instant level-80 hero) | Monster Alliance Meng | **Removed** | Created a wide whale-vs-F2P gap |
+   111→   111→   111→| Four elemental tower archetypes | Monster Alliance Meng | **Kept** | Universally positive tactical variety, no flaw identified |
+   112→   112→   112→| Staged level-gating / milestone unlocks | Monster Alliance Meng | **Kept (compressed)** | Prevents new-player overwhelm; original pacing was too slow |
+   113→   113→   113→| Rune customization (readable effects) | Sanguo Tower Defense | **Kept** | Reduces cognitive/spreadsheet load while preserving depth |
+   114→   114→   114→| Diversified 3-source economy | Sanguo Tower Defense | **Kept** | Least pay-to-win-perceived model of the three |
+   115→   115→   115→| Historical-identity hero design | Sanguo Tower Defense | **Kept** | Preserves narrative coherence without added complexity |
+   116→   116→   116→| Real-time resource-competition mode | Sanguo Tower Defense | **Removed** | Created social friction, punished casual/new players vs. veterans |
+   117→   117→   117→| Faction mix-and-match | I Am MT: Pocket Guard War | **Kept (reframed)** | Tactical flexibility without WoW-parody baggage |
+   118→   118→   118→| Dual-gear system (weapon + accessory) | I Am MT: Pocket Guard War | **Removed** | High grind, low decision value |
+   119→   119→   119→| 7-day onboarding gift | I Am MT: Pocket Guard War | **Kept** | Builds player trust before any monetization ask |
+   120→   120→   120→| MMO-trinity squad structure | I Am MT: Pocket Guard War | **Kept** | Squad-building depth without dual-gear-track complexity |
+   121→   121→   121→| Tower-climbing endless ladder | I Am MT: Pocket Guard War | **Kept** | Distinct endgame meta, no extra monetization needed |
+   122→   122→   122→| One-tap upgrade UX philosophy | I Am MT: Pocket Guard War | **Kept** | Minimizes menu friction |
+   123→   123→   123→
+   124→   124→   124→**Why each removed mechanic had to go:**
+   125→   125→   125→- **Monster Alliance's "value pack"** instantly leveled a hero (e.g., Nezha) to 80, skipping dozens of grind hours. This created a "why grind?" dissonance for non-spenders — cut entirely, with no replacement mechanic.
+   126→   126→   126→- **I Am MT's dual-gear system** (managing exclusive weapons *and* spirit accessories per hero simultaneously) was a high cognitive-load progression system that mainly extended playtime rather than adding meaningful decisions.
+   127→   127→   127→- **Sanguo TD's real-time resource-competition mode** was interesting in isolation but created social friction that disproportionately punished casual or new players against established veterans — replaced with purely opt-in competitive/async content.
+   128→   128→   128→
+   129→   129→   129→**Summary:** the fusion keeps the "accessible depth" philosophy behind Sanguo TD's rune system and Monster Alliance's tower archetypes, while discarding every mechanic tied to grind extension or spend-gap creation — aiming for strategic richness without the monetization friction that limited each original's (especially Western) market appeal.
+   130→   130→   130→
+   131→   131→   131→### 3. Setting & Narrative Framework
+   132→   132→   132→
+   133→   133→   133→- **World:** *Aethermoor*, a shattered continent where portals have torn open, letting mythological figures from disconnected pantheons (Journey to the West, Chinese folk deities, Greco-Roman legends) coexist.
+   134→   134→   134→- **Player role:** the "Warden" — recruits and unites these figures against a shared invasive threat.
+   135→   135→   135→- **Story delivery:** follows Sanguo TD's approach of preserving each hero's original mythological identity in both skill kit *and* lore. Zeus behaves like a lightning-wielding sky god; Nezha behaves like a mobile, aggressive demi-god — never reskinned generic units.
+   136→   136→   136→- **Campaign structure:** themed chapters similar to Carrot Fantasy's ancient/fairytale/sci-fi world approach, reframed around mythological realms — **Eastern Heavens**, **Olympian Peaks**, **Shattered Neutral Zones** — each with its own visual identity and enemy types.
+   137→   137→   137→
+   138→   138→   138→### 4. Core Gameplay Loop
+   139→   139→   139→
+   140→   140→   140→**Minute-to-minute (core TD loop):** deploy hero-towers along fixed or semi-flexible lanes, manage mana/resource generation, and react to wave compositions using elemental counters.
+   141→   141→   141→
+   142→   142→   142→**Session-to-session:** borrows Monster Alliance's staged-unlock philosophy — new mechanical layers (city-building, ranked PvP, territory content) unlock progressively as the player levels up (exact milestone schedule in §7). The schedule is compressed relative to the source games so players reach meaningful endgame content within roughly **two weeks**, rather than facing a long content drought.
+   143→   143→   143→
+   144→   144→   144→**Long-term loop:** hero collection, rune/gear optimization, and cosmetic customization — replacing the removed pay-to-skip and dual-gear-track grind loops from the source titles.
+   145→   145→   145→
+   146→   146→   146→### 5. Hero Roster & Faction System
+   147→   147→   147→
+   148→   148→   148→**Three pantheons** (directly inheriting Monster Alliance's cross-cultural curation strategy):
+   149→   149→   149→
+   150→   150→   150→| Pantheon | Example Heroes |
+   151→   151→   151→|---|---|
+   152→   152→   152→| Eastern Deities | Wukong, Bajie, Nezha, Chang'e |
+   153→   153→   153→| Greco-Roman Legends | Zeus, Medusa, Spartan warriors, Sword Saint |
+   154→   154→   154→| Neutral Spirits | Original creatures bridging both mythologies |
+   155→   155→   155→
+   156→   156→   156→**Squad composition** uses I Am MT's MMO-trinity structure — **Tank, Magic DPS, Healer, Buffer/Support** — reframed around pantheon *synergy bonuses* instead of WoW-parody faction locks. Mixing Eastern and Western heroes gives tactical flexibility rather than a penalty.
+   157→   157→   157→
+   158→   158→   158→**Hero design philosophy** (Sanguo TD's historical-identity approach): every skill kit reflects the hero's mythological reputation rather than being a generic stat-stick:
+   159→   159→   159→- **Zeus** — lightning-chain burst ultimate
+   160→   160→   160→- **Medusa** — area petrify / lockdown control ability
+   161→   161→   161→- **Wukong** — high-mobility, multi-target strikes
+   162→   162→   162→
+   163→   163→   163→### 6. Tower & Combat Design
+   164→   164→   164→
+   165→   165→   165→**Four elemental tower archetypes** (Monster Alliance's tactical backbone, kept unchanged — "universally positive, no flaw identified"):
+   166→   166→   166→
+   167→   167→   167→| Archetype | Effect |
+   168→   168→   168→|---|---|
+   169→   169→   169→| Frost | Area slow |
+   170→   170→   170→| Fire | Sustained area damage |
+   171→   171→   171→| Lightning | Chain damage across multiple enemies |
+   172→   172→   172→| Elemental | Summons blocking units |
+   173→   173→   173→
+   174→   174→   174→This creates a rock-paper-scissors dynamic against varied enemy wave compositions.
+   175→   175→   175→
+   176→   176→   176→**Hero-towers** combine placement-based positioning with **active skill triggers** — players aren't purely passive once towers are placed. This layers I Am MT's MMO-trinity roles (tank/DPS/healer/buffer) onto tower placement and gives squad-building depth without the dual-gear-track complexity that made min-maxing tedious in the source titles.
+   177→   177→   177→
+   178→   178→   178→### 7. Progression & Meta-Systems
+   179→   179→   179→
+   180→   180→   180→**Character progression:** Sanguo TD's rune system, kept nearly unchanged. Runes use **readable descriptive effects** (control, burst, sustain roles) instead of opaque stat sticks — praised for reducing spreadsheet-style min-maxing while preserving strategic depth.
+   181→   181→   181→
+   182→   182→   182→**Account-level milestone schedule** (Monster Alliance's staged system, compressed from the original's slower pacing):
+   183→   183→   183→
+   184→   184→   184→| Level | Unlocks |
+   185→   185→   185→|---|---|
+   186→   186→   186→| 15 | Inner-City resource expansion |
+   187→   187→   187→| 20 | Tower Climb (endless PvE ladder) |
+   188→   188→   188→| 25 | Ranked PvP (Arena) |
+   189→   189→   189→| 30 | Territory Dungeons |
+   190→   190→   190→| 45 | Guild-based endgame dungeons |
+   191→   191→   191→
+   192→   192→   192→**Endgame:** I Am MT's infinite-difficulty tower-climbing ladder is retained as a dedicated sustained-survivability test, distinct from burst-focused ranked PvP — two genuinely different high-level metas without needing extra monetized systems.
+   193→   193→   193→
+   194→   194→   194→### 8. Game Economy & Currencies
+   195→   195→   195→
+   196→   196→   196→Three earnable currencies — deliberately kept to three rather than the four-plus currency stacks seen in the source games, to reduce monetization touchpoints while preserving strategic choice:
+   197→   197→   197→
+   198→   198→   198→| Currency | Purpose |
+   199→   199→   199→|---|---|
+   200→   200→   200→| Gold | General upgrades |
+   201→   201→   201→| Essence Shards | Hero leveling |
+   202→   202→   202→| Runestones | Customization (runes) |
+   203→   203→   203→
+   204→   204→   204→**Income model:** diversified across **story completion, ranked ladder rewards, and dungeon replay** — directly inheriting Sanguo TD's three-source model, identified as the least pay-to-win-perceived structure among all three source games.
+   205→   205→   205→
+   206→   206→   206→Resource types unlock progressively alongside level milestones (mirroring Monster Alliance's pacing tool), preventing early hoarding while entirely avoiding that game's instant-power-purchase mechanic.
+   207→   207→   207→
+   208→   208→   208→### 9. Business Model & Monetization Philosophy
+   209→   209→   209→
+   210→   210→   210→Monetization is strictly limited to:
+   211→   211→   211→- **Cosmetics** — hero skins, tower visual themes
+   212→   212→   212→- **Convenience** — auto-battle unlocks, inventory expansion, extra loadout slots
+   213→   213→   213→- **Time-savers** — capped so a paying player never exceeds what a dedicated F2P player could earn within roughly **one week** of normal play
+   214→   214→   214→
+   215→   215→   215→**Onboarding:** adopts I Am MT's 7-day login campaign, gifting a free support hero *and* a free core carry hero — giving every new player a functional squad nucleus before any spending prompt appears. The "resources obtainable through active play" stance is treated as a **binding design commitment**, not just marketing language.
+   216→   216→   216→
+   217→   217→   217→**Explicitly removed:** Monster Alliance's "instant level-80 legendary hero" value pack and I Am MT's dual-gear-track grind — flagged as the primary sources of whale-vs-F2P gap and grind fatigue, respectively.
+   218→   218→   218→
+   219→   219→   219→*(For concrete price points, battle-pass structure, pity rates, and ARPPU targets, see Part II §5.)*
+   220→   220→   220→
+   221→   221→   221→### 10. Game Modes & Content Structure
+   222→   222→   222→
+   223→   223→   223→| Mode | Type | Unlock | Core Activity |
+   224→   224→   224→|---|---|---|---|
+   225→   225→   225→| Story Campaign | PvE | From start | Sequential themed-chapter stages |
+   226→   226→   226→| Tower Climb | PvE (endless) | Level 20 | Infinite-difficulty survivability ladder |
+   227→   227→   227→| Ranked Arena | PvP | Level 25 | Competitive squad battles for ladder rewards |
+   228→   228→   228→| Territory Dungeons | PvE / Async | Level 30 | Cooperative territory-based content |
+   229→   229→   229→| Inner-City Expansion | Meta / Building | Level 15 | Resource base-building and tech tree |
+   230→   230→   230→| Guild Dungeons | PvE Endgame | Level 45 | High-difficulty cooperative endgame |
+   231→   231→   231→| Dungeon Replay | PvE Repeatable | Post-campaign | Farmable gold/shard content |
+   232→   232→   232→
+   233→   233→   233→**Notably absent:** Sanguo TD's real-time resource-competition system, deliberately cut for creating disproportionate social friction against veteran players. It is replaced by fully opt-in, asynchronous Territory content.
+   234→   234→   234→
+   235→   235→   235→### 11. UI/UX & Art Direction
+   236→   236→   236→
+   237→   237→   237→- Visual identity blends **Sanguo TD's cute/approachable art style** with **Carrot Fantasy's high-contrast, immediately legible** enemy-path and tower-placement clarity — new players should be able to parse the battlefield without a tutorial wall.
+   238→   238→   238→- Interface adopts **I Am MT's "one-tap upgrade"** convenience philosophy to minimize menu friction.
+   239→   239→   239→- **Monster Alliance's high-impact skill-animation spectacle** is retained for hero abilities, for satisfying combat feedback.
+   240→   240→   240→- Currency types are visually distinct and color-coded per function (upgrades, cosmetics, hero leveling) to avoid confusing multi-currency clutter.
+   241→   241→   241→
+   242→   242→   242→*(For the locked, final art-style decision — anime-influenced/painterly, Spine2D rigs — see Part II §3.)*
+   243→   243→   243→
+   244→   244→   244→### 12. Level Design Philosophy
+   245→   245→   245→
+   246→   246→   246→- Each themed realm (Eastern Heavens, Olympian Peaks, Shattered Neutral Zones) uses **Carrot Fantasy's puzzle-like environmental interaction design** — scene-specific interactive objects players can trigger mid-combat for tactical advantage, rather than reused, identical terrain.
+   247→   247→   247→- Difficulty scaling follows **Monster Alliance's staged-complexity approach**, introducing new enemy mechanics gradually rather than front-loading systemic complexity onto new players.
+   248→   248→   248→
+   249→   249→   249→### 13. Target Audience & Market Positioning
+   250→   250→   250→
+   251→   251→   251→The target audience spans **casual strategy fans** (drawn to the accessible art style and legible mechanics) and **moderately hardcore players** (seeking rune-based build depth and tower-climbing endgame challenge).
+   252→   252→   252→
+   253→   253→   253→Positioning sits between **Carrot Fantasy's all-ages accessibility** and **Sanguo TD's strategic depth**, without adopting **Monster Alliance's aggressive spend-gap** or **I Am MT's nostalgia-dependent niche appeal** (the WoW-parody framing).
+   254→   254→   254→
+   255→   255→   255→This positioning is specifically designed to close the **"no European/Western equivalent"** gap: removing culturally narrow nostalgia hooks and pay-to-win perception should make the game far more exportable to Western markets than any of the three source titles individually.
+   256→   256→   256→
+   257→   257→   257→---
+   258→   258→   258→
+   259→   259→   259→## PART II — LOCKED PRODUCTION PARAMETERS
+   260→   260→   260→
+   261→   261→   261→*Once the team confirmed a 50-engineer team, a €20,000,000 budget, and a 6-month timeline, the project shifted from "indie prototype" scope into full AAA mobile production — every open question below was resolved against that scale.*
+   262→   262→   262→
+   263→   263→   263→### 1. Team & Resources
+   264→   264→   264→
+   265→   265→   265→- **Team size:** 50 engineers, ≈100 hours/week each ⇒ ≈5,000 person-hours/week ⇒ **≈130,000 engineering hours** over the 26-week timeline.
+   266→   266→   266→- **Structure:** engineers split into specialized sub-teams — **Client/Gameplay, Backend/Infrastructure, Live-Ops/Tools, QA** — rather than working undifferentiated.
+   267→   267→   267→- **Intent:** commercial release (assumed from the €20M budget scale — this size makes no sense for a personal/portfolio project).
+   268→   268→   268→- **Budget allocation:**
+   269→   269→   269→
+   270→   270→   270→| Allocation | Share |
+   271→   271→   271→|---|---|
+   272→   272→   272→| Engineering payroll | 40% |
+   273→   273→   273→| Art/audio production & outsourcing | 25% |
+   274→   274→   274→| Marketing / UA for launch | 15% |
+   275→   275→   275→| QA / infrastructure | 10% |
+   276→   276→   276→| Contingency / live-ops runway post-launch | 10% |
+   277→   277→   277→
+   278→   278→   278→### 2. Engine & Tech Stack
+   279→   279→   279→
+   280→   280→   280→- **GDScript + C# hybrid** (not GDScript-only) — GDScript for the majority of gameplay/UI logic (faster to write/iterate), C# for performance-critical modules: large-scale enemy pathfinding, gacha-probability simulation at scale, real-time PvP netcode.
+   281→   281→   281→- **Platform:** confirmed Android-only for now, but the codebase is architected **platform-agnostic from day one** (no Android-specific API calls in core gameplay code) so a future iOS or Steam port is nearly free.
+   282→   282→   282→- **Backend:** self-hosted **FastAPI + PostgreSQL** (on AWS or GCP) rather than managed BaaS like Firebase — Firebase becomes prohibitively expensive at this scale and gives far less control over anti-cheat and custom matchmaking. The €20M budget supports hiring dedicated backend/DevOps engineers for long-term cost control.
+   283→   283→   283→- **Anti-cheat & server-authority:** built **at launch**, not deferred — reasonable to defer for a scrappy solo project, but at this scale an exploited currency or gacha system at launch would be reputationally and financially catastrophic.
+   284→   284→   284→- **Architecture stance:** explicitly **online-first**, not offline-first — this is inherently a live, server-connected experience given PvP and gacha.
+   285→   285→   285→
+   286→   286→   286→### 3. Art & Audio Direction
+   287→   287→   287→
+   288→   288→   288→- **Art source:** contracted **professional artists** (not AI-assisted or pure asset-pack art) — the right call for a commercially competitive title; AI-assisted art carries real reputational/copyright risk, and Chinese TD competitors already differentiate on polished, consistent art direction.
+   289→   289→   289→- **Animation fidelity:** **Spine2D skeletal rigs**, strongly preferred over static sprite-sheets for hero abilities — smoother, more expressive skill animations (critical to the "high-impact skill spectacle" pillar) and cheaper to iterate once the rig exists.
+   290→   290→   290→- **Audio:** **original composed score**, not licensed music — a memorable soundtrack tied to each mythological realm reinforces identity, at a marginal cost relative to total budget.
+   291→   291→   291→- **Launch realm scope:** **3 realms at launch** (Eastern Heavens, Olympian Peaks, Shattered Neutral Zones, as originally scoped); additional realms (Norse, Egyptian, etc.) reserved for post-launch content — keeps the 6-month timeline realistic and gives Live Ops a clear roadmap.
+   292→   292→   292→- **Art style:** **anime-influenced with painterly detailing**, rather than chibi/cute — chibi risks feeling too close to Carrot Fantasy's all-ages branding; a semi-realistic anime style better matches the more mature, hero-collection-RPG tone of Arknights-style competitors.
+   293→   293→   293→
+   294→   294→   294→### 4. Roster & Content Volume
+   295→   295→   295→
+   296→   296→   296→- **Launch heroes:** **30** — enough for real team-building depth without consuming engineering hours purely on content pipeline instead of systems.
+   297→   297→   297→- **Rarity tiers:** **4-tier system** — Common, Rare, Epic, Legendary — the industry-standard sweet spot vs. confusing 6-tier systems.
+   298→   298→   298→- **Top-rarity pull rates — industry benchmarks used to set the target:**
+   299→   299→   299→
+   300→   300→   300→| Studio Style | Base Rate | Soft Pity | Hard Pity |
+   301→   301→   301→|---|---|---|---|
+   302→   302→   302→| Genshin Impact-style (conservative) | ~0.6% | ~pull 74 | pull 90 |
+   303→   303→   303→| Nikke-style (generous) | ~4% | — | pull 200 |
+   304→   304→   304→| **Mythic Vanguard TD (locked)** | **2.5%** | **pull 60** | **pull 75** |
+   305→   305→   305→
+   306→   306→   306→Chosen on the generous end (target was 2–3% base, hard pity 60–80) since generous pity is correlated with lower churn and better community sentiment — consistent with the project's explicit anti-pay-to-win positioning.
+   307→   307→   307→
+   308→   308→   308→- **Neutral Spirits:** original creature designs at launch (not additional mythologies); Norse and Egyptian pantheons reserved as clearly telegraphed future content — a marketing hook for post-launch updates while keeping launch scope contained.
+   309→   309→   309→- **Campaign scope:** **8–10 chapters (~60–80 stages)** — realistic viable launch scope for a 6-month production window, with more chapters releasing on a content cadence post-launch.
+   310→   310→   310→
+   311→   311→   311→### 5. Monetization Details
+   312→   312→   312→
+   313→   313→   313→**Currency pack pricing tiers** (near-universal across top-grossing gacha titles, capturing spend across the full spectrum):
+   314→   314→   314→
+   315→   315→   315→| Tier | Price Range | Purpose |
+   316→   316→   316→|---|---|---|
+   317→   317→   317→| Small / impulse | $0.99 – $4.99 | Small currency packs |
+   318→   318→   318→| Mid | $9.99 – $19.99 | Mid-size currency packs |
+   319→   319→   319→| Large / "whale" | $49.99 – $99.99 | Largest currency packs |
+   320→   320→   320→
+   321→   321→   321→**Battle Pass:** included alongside à la carte purchases (battle passes appear in **60%** of top-grossing mobile titles and drive **22%** of all IAP revenue). Structure:
+   322→   322→   322→- **Free track** — baseline rewards, accessible to everyone
+   323→   323→   323→- **Premium track** — ~**$9.99 per 4–6 week season** (current market-standard price/cadence)
+   324→   324→   324→- **Gate before shipping:** D30 retention (percentage of players still active 30 days after install) should realistically hit **15%+**, and season-completion rate should target **40–60%**, before fully committing pass infrastructure — validate in soft launch first.
+   325→   325→   325→
+   326→   326→   326→**Ads:** **excluded entirely** (not even optional rewarded video) — even optional ads can undercut the premium, polished positioning at this budget scale, and the revenue contribution would be negligible next to IAP/battle-pass potential.
+   327→   327→   327→
+   328→   328→   328→**Target ARPPU** (Average Revenue Per Paying User): **$40–80/month** — a realistic goal for a well-executed hero-collection gacha-hybrid, to be validated against actual soft-launch data rather than locked in as an assumption.
+   329→   329→   329→
+   330→   330→   330→### 6. Platform & Launch Strategy
+   331→   331→   331→
+   332→   332→   332→- **Launch platform:** Android-only (confirmed).
+   333→   333→   333→- **Soft-launch region:** a smaller, **Android-heavy, price-sensitive market** — **Philippines, Indonesia, or Brazil** — chosen because these markets generate statistically meaningful retention/monetization data quickly and cheaply.
+   334→   334→   334→- **PvP at launch:** **Ranked Arena live at launch** (team size/budget can validate PvE and PvP simultaneously); **Guild Dungeons deferred** to the first post-launch update to reduce launch-week scope risk.
+   335→   335→   335→- **Content cadence:** **biweekly** updates (new events, balance patches, limited-time heroes) — the standard for top-grossing gacha-hybrids, and fits the team's ongoing capacity once Live Ops staffing is separated from core development post-launch.
+   336→   336→   336→
+   337→   337→   337→---
+   338→   338→   338→
+   339→   339→   339→## PART III — TECHNICAL DESIGN DOCUMENT (TDD)
+   340→   340→   340→
+   341→   341→   341→### 1. Engine & Language Strategy
+   342→   342→   342→
+   343→   343→   343→- Roughly **84% of Godot developers use GDScript**, and it's optimized for calling Godot's own engine API faster than C# — the practical choice for most gameplay logic (tower behavior, wave spawning, UI).
+   344→   344→   344→- **C#** pulls ahead only in raw computational speed — reserved for heavy math-intensive systems: large-scale pathfinding for many simultaneous enemies, and complex gacha-probability simulation. Godot supports mixing both languages in one project.
+   345→   345→   345→- A Python background makes GDScript's syntax feel immediately familiar, shortening the learning curve.
+   346→   346→   346→- **Locked decision:** GDScript + C# hybrid (see Part II §2).
+   347→   347→   347→
+   348→   348→   348→### 2. Godot 4.6 Mobile Capabilities (2026)
+   349→   349→   349→
+   350→   350→   350→- Official maintained plugins now exist for **Google Play Billing, Google Play Games Services, and Apple StoreKit 2** — IAP, achievements, and leaderboards no longer require unreliable third-party plugins.
+   351→   351→   351→- **GPU driver instability** was historically one of the biggest sources of mobile crashes (Android spans 12,000+ device configurations). Recent fixes to Godot's **Vulkan API** usage dropped crash rates on two real shipped Godot mobile games from **~4% to under 1%** — significant for App Store review approval and retention.
+   352→   352→   352→- Godot 4.6 added **native Android device mirroring** directly inside the editor — test different screen sizes on a real connected device without rebuilding/redeploying, speeding up the iteration loop during Phases B and E.
+   353→   353→   353→
+   354→   354→   354→### 3. Client-Side Architecture
+   355→   355→   355→
+   356→   356→   356→The codebase splits into two macro-systems: the **client** (Godot project — rendering, input, local combat simulation) and the **backend** (accounts, gacha RNG, currency ledgers, anti-cheat validation).
+   357→   357→   357→
+   358→   358→   358→- Godot's **node-component pattern** applies directly: towers and enemies each implement a shared `take_damage` contract, so components interact through a common interface rather than knowing each other's internals.
+   359→   359→   359→- A central `GameManager` node uses `propagate_call` to broadcast events (game-over, wave-start) across all relevant nodes.
+   360→   360→   360→- Enemy pathing uses `TileMap` or waypoint nodes to define fixed lanes; towers are `StaticBody2D` or `Area2D` nodes carrying range, damage, and fire-rate attributes.
+   361→   361→   361→
+   362→   362→   362→**Client-side code build order:**
+   363→   363→   363→1. Set up the base Godot 2D project and import tile/sprite assets for lanes and towers.
+   364→   364→   364→2. Build the `TileMap` and waypoint path system defining enemy traversal per level.
+   365→   365→   365→3. Create a base `Tower` script class, then derive specific tower types (Frost, Fire, Lightning, Elemental) via script inheritance — no duplicated code across archetypes.
+   366→   366→   366→4. Implement targeting logic so towers detect/track enemies within range using `Area2D` collision signals.
+   367→   367→   367→5. Build the `Enemy` base script (health, movement speed, resistance attributes), then derive specific enemy types per themed chapter.
+   368→   368→   368→6. Write the wave-spawner script — instances enemies at timed intervals with escalating difficulty curves.
+   369→   369→   369→7. Implement the currency system (Gold, Essence Shards, Runestones) as a global singleton (`Autoload`) so all scenes read/write currency state consistently.
+   370→   370→   370→8. Build the tower-upgrade and rune-customization UI, bound to the currency singleton.
+   371→   371→   371→9. Implement hero-skill active abilities as a system layered onto the base tower attack loop.
+   372→   372→   372→10. Build the squad/trinity composition screen (tank/DPS/healer/buffer slotting) as a pre-battle setup scene.
+   373→   373→   373→
+   374→   374→   374→### 4. Backend Architecture
+   375→   375→   375→
+   376→   376→   376→A **Python backend (FastAPI)** handles everything the client shouldn't control locally — letting the client determine gacha outcomes or currency balances invites cheating.
+   377→   377→   377→
+   378→   378→   378→**Backend build order:**
+   379→   379→   379→1. Design the database schema (players, heroes owned, currencies, gear, guild membership) — **PostgreSQL**.
+   380→   380→   380→2. Build authentication and account system (login, device-linking, cloud save).
+   381→   381→   381→3. Implement the gacha/summon RNG system **server-side**, using weighted probability tables per rarity tier, so pull rates can't be tampered with client-side.
+   382→   382→   382→4. Build the currency ledger system with **server-authoritative writes** for Gold/Essence Shards/Runestones, matching the three-source income model (story, ranked ladder, dungeon replay).
+   383→   383→   383→5. Implement ranked PvP matchmaking and the leaderboard service.
+   384→   384→   384→6. Build the guild/social system backend (guild creation, membership, guild dungeon state).
+   385→   385→   385→7. Implement anti-cheat validation for combat results submitted from PvE tower-climbing and dungeon runs — client-reported scores need server verification.
+   386→   386→   386→8. Build the Live Ops content-delivery system (remote config for events, banners, seasonal content) so new content ships without full app updates.
+   387→   387→   387→
+   388→   388→   388→### 5. Starter Code Skeletons (Delivered)
+   389→   389→   389→
+   390→   390→   390→*This section summarizes what the delivered skeleton architecture does; the literal source files were generated separately and are not reproduced verbatim in this document.*
+   391→   391→   391→
+   392→   392→   392→**Backend skeleton — Auth, Currency, Gacha (FastAPI):**
+   393→   393→   393→- Server-authoritative currency grants tied to the three approved sources (`story`, `ranked_ladder`, `dungeon_replay`).
+   394→   394→   394→- Device-based auth endpoint issuing JWTs (JSON Web Tokens).
+   395→   395→   395→- Gacha pull endpoint enforcing the locked pity parameters **server-side**, so no client can manipulate rarity outcomes.
+   396→   396→   396→- Pity curve coded exactly as locked: **2.5% base Legendary rate**, soft pity from pull 60, hard pity guaranteed at pull 75.
+   397→   397→   397→- A `LedgerEntry` table logs every currency change with its source — a full audit trail from day one for live-ops and anti-cheat teams.
+   398→   398→   398→
+   399→   399→   399→**Godot client skeleton — Tower, Enemy, GameManager:**
+   400→   400→   400→- `Tower.gd` — base class implementing the shared `take_damage`-style contract via target acquisition and an overridable `attack()` method.
+
+[showing lines 1-400 of 621; use offset=401 with limit to continue reading]
