@@ -100,12 +100,44 @@ export interface Projectile {
   color: string;
   element: string;
   onHit?: "frost" | "fire" | "lightning" | "elemental";
+  trail?: { x: number; y: number; alpha: number }[];
+}
+
+// Particle effects for visual juice
+export interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number; // 0..1, decreases over time
+  maxLife: number; // seconds
+  size: number;
+  color: string;
+  type: "spark" | "smoke" | "shard" | "ring" | "lightning";
+  rotation?: number;
+}
+
+// Floating damage / heal / combo numbers
+export interface FloatingText {
+  id: number;
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  size: number;
+  isCrit?: boolean;
 }
 
 export interface BattleState {
   enemies: BattleEnemy[];
   towers: BattleTower[];
   projectiles: Projectile[];
+  particles: Particle[];
+  floatingTexts: FloatingText[];
   // waves
   stage: Stage;
   waveIndex: number;
@@ -125,10 +157,29 @@ export interface BattleState {
   // stats
   enemiesKilled: number;
   totalGoldEarned: number;
+  // combo system
+  combo: number;
+  comboTimer: number; // seconds remaining before combo resets
+  maxCombo: number;
+  comboKills: number; // kills in current combo window
+  // last stand: when lives == 1, enemies slow 30% (near-miss hope)
+  lastStandActive: boolean;
+  // boss intro cinematic state
+  bossIntroActive: boolean;
+  bossIntroTimer: number;
+  bossIntroName: string;
+  // screen shake
+  shakeIntensity: number;
+  shakeTimer: number;
+  // slow motion (on boss kills)
+  timeScale: number;
+  slowMoTimer: number;
   // slot occupation
   occupiedSlots: Set<number>;
   // rng seed for deterministic playback
   seed: number;
+  // star rating computed at victory
+  stars: number; // 0..3
 }
 
 export function createBattle(stage: Stage, squad: BattleHeroInstance[], startGold?: number, startEssence?: number, enemyBoost = 1.0): BattleState {
@@ -137,6 +188,8 @@ export function createBattle(stage: Stage, squad: BattleHeroInstance[], startGol
     enemies: [],
     towers,
     projectiles: [],
+    particles: [],
+    floatingTexts: [],
     stage,
     waveIndex: 0,
     waveStartTime: 0,
@@ -151,8 +204,21 @@ export function createBattle(stage: Stage, squad: BattleHeroInstance[], startGol
     victory: false,
     enemiesKilled: 0,
     totalGoldEarned: 0,
+    combo: 0,
+    comboTimer: 0,
+    maxCombo: 0,
+    comboKills: 0,
+    lastStandActive: false,
+    bossIntroActive: false,
+    bossIntroTimer: 0,
+    bossIntroName: "",
+    shakeIntensity: 0,
+    shakeTimer: 0,
+    timeScale: 1,
+    slowMoTimer: 0,
     occupiedSlots: new Set(),
     seed: Math.floor(Math.random() * 1000000),
+    stars: 0,
   };
 }
 
@@ -469,42 +535,101 @@ function updateWaveSpawning(state: BattleState, dt: number) {
   }
 }
 
-function spawnEnemy(state: BattleState, type: string) {
-  const def = ENEMY_TYPES[type];
-  if (!def) return;
-  const path = state.stage.path;
-  const start = path[0];
-  const enemy: BattleEnemy = {
-    id: Date.now() + Math.random() * 1000,
-    type,
-    hp: def.hp,
-    maxHp: def.hp,
-    speed: def.speed / 1000, // normalize (path is 0..1, speed in units/sec)
-    baseSpeed: def.speed / 1000,
-    damage: def.damage,
-    resist: { ...def.resist },
-    color: def.color,
-    size: def.size,
-    goldReward: def.goldReward,
-    pathIndex: 0,
-    x: start.x,
-    y: start.y,
-    slowPct: 0,
-    slowUntil: 0,
-    burnDps: 0,
-    burnUntil: 0,
-    stunned: false,
-    stunUntil: 0,
-  };
-  state.enemies.push(enemy);
+// === Particle / floating-text helpers ===
+
+function spawnParticles(state: BattleState, x: number, y: number, color: string, count: number, type: Particle["type"] = "spark") {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.05 + Math.random() * 0.15;
+    state.particles.push({
+      id: Math.random() * 1000000,
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      maxLife: 0.4 + Math.random() * 0.4,
+      size: 2 + Math.random() * 3,
+      color,
+      type,
+      rotation: Math.random() * Math.PI,
+    });
+  }
 }
+
+function spawnRing(state: BattleState, x: number, y: number, color: string, size: number = 30) {
+  state.particles.push({
+    id: Math.random() * 1000000,
+    x, y,
+    vx: 0, vy: 0,
+    life: 1,
+    maxLife: 0.4,
+    size,
+    color,
+    type: "ring",
+  });
+}
+
+function spawnLightningArc(state: BattleState, x1: number, y1: number, x2: number, y2: number, color: string) {
+  // Approximate lightning with a few particles along the path
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const jitterX = (Math.random() - 0.5) * 0.03;
+    const jitterY = (Math.random() - 0.5) * 0.03;
+    state.particles.push({
+      id: Math.random() * 1000000,
+      x: x1 + (x2 - x1) * t + jitterX,
+      y: y1 + (y2 - y1) * t + jitterY,
+      vx: 0, vy: 0,
+      life: 1,
+      maxLife: 0.2,
+      size: 4,
+      color,
+      type: "lightning",
+    });
+  }
+}
+
+function spawnFloatingText(state: BattleState, x: number, y: number, text: string, color: string, size: number = 14, isCrit: boolean = false) {
+  state.floatingTexts.push({
+    id: Math.random() * 1000000,
+    x, y,
+    vy: -0.02,
+    text,
+    color,
+    life: 1,
+    maxLife: 0.9,
+    size,
+    isCrit,
+  });
+}
+
+function addScreenShake(state: BattleState, intensity: number, duration: number) {
+  state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+  state.shakeTimer = Math.max(state.shakeTimer, duration);
+}
+
+function triggerSlowMo(state: BattleState, duration: number, scale: number = 0.3) {
+  state.timeScale = scale;
+  state.slowMoTimer = Math.max(state.slowMoTimer, duration);
+}
+
+// === Enemy update with combo + last stand + boss intro ===
 
 function updateEnemies(state: BattleState, dt: number) {
   const path = state.stage.path;
+
+  // Update last stand
+  state.lastStandActive = state.lives === 1 && !state.gameOver;
+
   for (const e of state.enemies) {
     // burn damage
     if (state.elapsed < e.burnUntil && e.burnDps > 0) {
       e.hp -= e.burnDps * dt;
+      // small burn particle
+      if (Math.random() < 0.3) {
+        spawnParticles(state, e.x, e.y, "#F87171", 1, "smoke");
+      }
     }
     // update slow
     if (state.elapsed > e.slowUntil) e.slowPct = 0;
@@ -512,11 +637,21 @@ function updateEnemies(state: BattleState, dt: number) {
 
     if (e.stunned) continue;
 
+    // Last stand: if down to 1 life, all enemies slow 30%
+    const lastStandSlow = state.lastStandActive ? 0.3 : 0;
+
     // move along path
     if (e.pathIndex >= path.length - 1) {
       // reached end
       state.lives -= 1;
       e.hp = 0; // remove
+      // screen shake on life loss
+      addScreenShake(state, 8, 0.3);
+      spawnFloatingText(state, e.x, e.y, "-1 LIFE", "#EF4444", 18, true);
+      // reset combo on life loss
+      state.combo = 0;
+      state.comboKills = 0;
+      state.comboTimer = 0;
       if (state.lives <= 0) {
         state.gameOver = true;
       }
@@ -526,7 +661,7 @@ function updateEnemies(state: BattleState, dt: number) {
     const dx = next.x - e.x;
     const dy = next.y - e.y;
     const dist = Math.hypot(dx, dy);
-    const speed = e.baseSpeed * (1 - e.slowPct);
+    const speed = e.baseSpeed * (1 - Math.max(e.slowPct, lastStandSlow));
     const move = speed * dt;
     if (move >= dist) {
       e.x = next.x;
@@ -538,17 +673,51 @@ function updateEnemies(state: BattleState, dt: number) {
     }
   }
 
-  // Remove dead enemies + grant gold
+  // Remove dead enemies + grant gold + combo + particles
   state.enemies = state.enemies.filter((e) => {
     if (e.hp <= 0) {
-      state.gold += e.goldReward;
-      state.totalGoldEarned += e.goldReward;
+      // Combo system: increment combo, refresh combo timer (3 seconds)
+      state.comboKills += 1;
+      state.combo += 1;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      state.comboTimer = 3.0;
+
+      // Combo multiplier: every 5 kills in combo window = +50% gold
+      const comboMult = 1 + Math.floor(state.combo / 5) * 0.5;
+      const goldGained = Math.floor(e.goldReward * comboMult);
+      state.gold += goldGained;
+      state.totalGoldEarned += goldGained;
       state.enemiesKilled += 1;
+
+      // Death particles — color matches enemy
+      const isBoss = e.type.startsWith("boss_");
+      const particleCount = isBoss ? 30 : 6;
+      spawnParticles(state, e.x, e.y, e.color, particleCount, isBoss ? "shard" : "spark");
+      spawnRing(state, e.x, e.y, e.color, isBoss ? 80 : 25);
+
+      // Floating gold text
+      spawnFloatingText(state, e.x, e.y, `+${goldGained}`, "#FBBF24", isBoss ? 22 : 13);
+
+      // Combo text every 5
+      if (state.combo > 0 && state.combo % 5 === 0) {
+        spawnFloatingText(state, 0.5, 0.4, `${state.combo} COMBO!`, "#F59E0B", 32, true);
+        addScreenShake(state, 3, 0.15);
+      }
+
+      // Boss death = slow-mo + big shake
+      if (isBoss) {
+        triggerSlowMo(state, 1.5, 0.25);
+        addScreenShake(state, 20, 0.8);
+        spawnFloatingText(state, e.x, e.y, "BOSS DEFEATED!", "#FBBF24", 28, true);
+      }
+
       return false;
     }
     return true;
   });
 }
+
+// === Tower update with hit flashes + crit ===
 
 function updateTowers(state: BattleState, dt: number) {
   for (const t of state.towers) {
@@ -559,7 +728,10 @@ function updateTowers(state: BattleState, dt: number) {
       const target = findTarget(state, t);
       if (target) {
         const element = t.heroDef.element;
-        const dmg = t.damage * (1 + (state.elapsed < t.damageBuffUntil ? t.damageBuffPct : 0)) * (1 - (target.resist[element] || 0));
+        // Crit chance: 15%, deals 2x damage
+        const isCrit = Math.random() < 0.15;
+        const critMult = isCrit ? 2 : 1;
+        const dmg = t.damage * critMult * (1 + (state.elapsed < t.damageBuffUntil ? t.damageBuffPct : 0)) * (1 - (target.resist[element] || 0));
         target.hp -= dmg;
         // apply on-hit
         if (element === "frost") {
@@ -579,6 +751,7 @@ function updateTowers(state: BattleState, dt: number) {
           damage: dmg,
           color: ELEMENT_COLOR[element as keyof typeof ELEMENT_COLOR] || t.heroDef.color,
           element,
+          trail: [],
         });
         const attackSpeed = t.attackSpeed * (state.elapsed < t.speedBuffUntil ? (1 + t.speedBuffPct) : 1);
         t.attackCooldown = 1 / attackSpeed;
@@ -588,35 +761,47 @@ function updateTowers(state: BattleState, dt: number) {
 }
 
 function findTarget(state: BattleState, t: BattleTower): BattleEnemy | null {
-  // First enemy in range (closest to end)
   let best: BattleEnemy | null = null;
   let bestProgress = -1;
+  const rangeNorm = t.attackRange / 700;
   for (const e of state.enemies) {
     const dist = Math.hypot(e.x - t.x, e.y - t.y);
-    if (dist <= t.attackRange / 1000) { // range is in "canvas units" ~ but tower.attackRange is bigger numbers
-      // Use direct comparison since attackRange ~100-220 and tower positions are 0..1
-      // Actually we need consistent scaling. Tower x/y are normalized 0..1; attackRange is in pixel-like units.
-      // Convert: 1.0 normalized = ~700px (canvas width). So range/700 is the normalized threshold.
-      const rangeNorm = t.attackRange / 700;
-      if (dist <= rangeNorm) {
-        const progress = e.pathIndex + (1 - Math.hypot(state.stage.path[e.pathIndex + 1]?.x - e.x, state.stage.path[e.pathIndex + 1]?.y - e.y) || 0);
-        if (progress > bestProgress) {
-          bestProgress = progress;
-          best = e;
-        }
+    if (dist <= rangeNorm) {
+      const progress = e.pathIndex + (1 - Math.hypot(state.stage.path[e.pathIndex + 1]?.x - e.x, state.stage.path[e.pathIndex + 1]?.y - e.y) || 0);
+      if (progress > bestProgress) {
+        bestProgress = progress;
+        best = e;
       }
     }
   }
   return best;
 }
 
+// === Projectile update with hit effects ===
+
 function updateProjectiles(state: BattleState, dt: number) {
   for (const p of state.projectiles) {
+    // Update trail
+    if (!p.trail) p.trail = [];
+    p.trail.push({ x: p.x, y: p.y, alpha: 1 });
+    if (p.trail.length > 8) p.trail.shift();
+    for (const t of p.trail) t.alpha *= 0.85;
+
     const dx = p.targetX - p.x;
     const dy = p.targetY - p.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.02) {
-      // hit
+      // hit — spawn impact particles + floating damage
+      spawnParticles(state, p.x, p.y, p.color, 4, "spark");
+      // floating damage number (only for non-zero damage)
+      if (p.damage > 5) {
+        const isCrit = p.damage > 100; // approx
+        spawnFloatingText(state, p.x, p.y, `${Math.round(p.damage)}`, p.color, isCrit ? 18 : 12, isCrit);
+      }
+      // Lightning chain visual
+      if (p.element === "lightning") {
+        spawnLightningArc(state, p.x, p.y, p.targetX, p.targetY, p.color);
+      }
       p.targetId = -1; // mark for removal
     } else {
       const move = p.speed / 700 * dt;
@@ -627,16 +812,146 @@ function updateProjectiles(state: BattleState, dt: number) {
   state.projectiles = state.projectiles.filter((p) => p.targetId !== -1 && p.targetId !== null);
 }
 
-export function updateBattle(state: BattleState, dt: number) {
+// === Particle / floating-text updaters ===
+
+function updateParticles(state: BattleState, dt: number) {
+  for (const p of state.particles) {
+    p.life -= dt / p.maxLife;
+    if (p.type === "spark" || p.type === "shard" || p.type === "smoke") {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.5 * dt; // gravity
+      p.vx *= 0.96;
+    } else if (p.type === "ring") {
+      // expanding ring — increase size as life decreases
+      // (handled in render)
+    }
+  }
+  state.particles = state.particles.filter((p) => p.life > 0);
+
+  for (const ft of state.floatingTexts) {
+    ft.life -= dt / ft.maxLife;
+    ft.y += ft.vy * dt;
+    ft.vy *= 0.96;
+  }
+  state.floatingTexts = state.floatingTexts.filter((ft) => ft.life > 0);
+}
+
+// === Wave spawning with boss intro ===
+
+function spawnEnemy(state: BattleState, type: string) {
+  const def = ENEMY_TYPES[type];
+  if (!def) return;
+  const path = state.stage.path;
+  const start = path[0];
+
+  // Boss intro cinematic
+  if (type.startsWith("boss_")) {
+    state.bossIntroActive = true;
+    state.bossIntroTimer = 2.5;
+    state.bossIntroName = def.name;
+    addScreenShake(state, 5, 0.5);
+  }
+
+  // Spawn portal particles
+  spawnParticles(state, start.x, start.y, def.color, 8, "smoke");
+  spawnRing(state, start.x, start.y, def.color, 30);
+
+  const enemy: BattleEnemy = {
+    id: Date.now() + Math.random() * 1000,
+    type,
+    hp: def.hp,
+    maxHp: def.hp,
+    speed: def.speed / 1000,
+    baseSpeed: def.speed / 1000,
+    damage: def.damage,
+    resist: { ...def.resist },
+    color: def.color,
+    size: def.size,
+    goldReward: def.goldReward,
+    pathIndex: 0,
+    x: start.x,
+    y: start.y,
+    slowPct: 0,
+    slowUntil: 0,
+    burnDps: 0,
+    burnUntil: 0,
+    stunned: false,
+    stunUntil: 0,
+  };
+  state.enemies.push(enemy);
+}
+
+// === Main battle update ===
+
+export function updateBattle(state: BattleState, rawDt: number) {
   if (state.gameOver || state.victory) return;
+
+  // Slow-motion: scale dt
+  let dt = rawDt;
+  if (state.slowMoTimer > 0) {
+    state.slowMoTimer -= rawDt;
+    dt = rawDt * state.timeScale;
+    if (state.slowMoTimer <= 0) {
+      state.timeScale = 1;
+    }
+  }
+
+  // Boss intro: freeze time during intro
+  if (state.bossIntroActive) {
+    state.bossIntroTimer -= rawDt;
+    if (state.bossIntroTimer <= 0) {
+      state.bossIntroActive = false;
+    } else {
+      // Still update particles + floating text + screen shake during intro, but not enemies
+      state.elapsed += rawDt * 0.1; // slow time
+      updateParticles(state, rawDt);
+      if (state.shakeTimer > 0) {
+        state.shakeTimer -= rawDt;
+        if (state.shakeTimer <= 0) state.shakeIntensity = 0;
+      }
+      return;
+    }
+  }
+
   state.elapsed += dt;
+
+  // Combo timer
+  if (state.comboTimer > 0) {
+    state.comboTimer -= dt;
+    if (state.comboTimer <= 0) {
+      state.combo = 0;
+      state.comboKills = 0;
+    }
+  }
+
+  // Screen shake decay
+  if (state.shakeTimer > 0) {
+    state.shakeTimer -= dt;
+    if (state.shakeTimer <= 0) state.shakeIntensity = 0;
+  }
+
   updateWaveSpawning(state, dt);
   updateEnemies(state, dt);
   updateTowers(state, dt);
   updateProjectiles(state, dt);
+  updateParticles(state, dt);
 
   // Victory condition
   if (state.allWavesCompleted && state.enemies.length === 0 && state.waveIndex >= state.stage.waves.length) {
     state.victory = true;
+    // Compute star rating
+    const livesPct = state.lives / state.maxLives;
+    let stars = 1; // base for completing
+    if (livesPct >= 0.75) stars = 3;
+    else if (livesPct >= 0.5) stars = 2;
+    // Bonus star for high combo (only if not already 3)
+    if (stars < 3 && state.maxCombo >= 20) stars = Math.min(3, stars + 1);
+    state.stars = stars;
+    // Victory particles
+    for (let i = 0; i < 50; i++) {
+      spawnParticles(state, 0.3 + Math.random() * 0.4, 0.3 + Math.random() * 0.4, ["#FBBF24", "#A855F7", "#34D399"][i % 3], 1, "spark");
+    }
+    addScreenShake(state, 6, 0.4);
   }
 }

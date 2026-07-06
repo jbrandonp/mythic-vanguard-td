@@ -1,7 +1,47 @@
 # Project Apothica — Mythic Vanguard TD
 
-**Final Deliverables Package** — Version 1.0 + Live Ops Drop 1 (Sprint 13)
+**Final Deliverables Package** — Version 1.1 "Juiced" + Live Ops Drop 1 (Sprint 13)
 Compiled: July 2026
+
+---
+
+## What's New in v1.1 "Juiced"
+
+Based on deep analysis of viral mobile game mechanics (Flappy Bird, Angry Birds, Subway Surfers, Clash Royale — Hook Model: Trigger → Action → Variable Reward → Investment), the game now includes:
+
+### Battle Juice (Shatter Effect)
+- **Particle system** — sparks, smoke, shards, expanding rings, lightning arcs on every hit, kill, and skill activation
+- **Floating damage numbers** — every hit shows damage; crits show larger animated numbers
+- **Screen shake** — on life loss, boss kills, big combos
+- **Slow-motion** — time slows to 25% for 1.5s when a boss dies
+- **Boss intro cinematic** — screen darkens, "⚠ BOSS APPROACHES ⚠" with boss name
+- **Projectile trails** — glowing trails behind every projectile
+- **Spawn portals** — pulsing red portal at path start, green exit portal at end
+- **Last stand vignette** — red vignette when down to 1 life
+- **Combo counter** — top-right HUD with combo multiplier and timer bar
+
+### Near-Miss & Addiction Mechanics
+- **Combo system** — chain kills within 3 seconds for bonus gold (every 5 kills = +50% gold)
+- **Last Stand** — at 1 life, all enemies slow 30% (hope when about to lose)
+- **Crit hits** — 15% chance for 2x damage with larger floating numbers
+- **Star rating** — 1-3 stars per stage based on lives remaining + max combo (3 stars = mastery identity)
+
+### Hook Cycle (Daily Habits)
+- **Daily Challenges** — 3 rotating challenges every 24h with rewards (kill 50 enemies, win 3 PvP, clear 5 stages, etc.)
+- **Achievement system** — 20 achievements across 7 categories (general, combat, collection, progression, pvp, tower, runes) with gem rewards
+- **Achievement progress bar** — visual progression indicator
+
+### Visual Polish
+- **Hero portraits** — gradient circles with element icons (❄ frost, 🔥 fire, ⚡ lightning, ✦ elemental)
+- **Enemy gradients** — radial gradients with shadows
+- **Boss aura** — pulsing golden ring around bosses
+- **Tower shadows** — grounded ellipses beneath towers
+- **Path animation** — flowing dashed center line
+- **Pulsing slots** — empty placement slots pulse to invite tapping
+
+### Session Pacing
+- **2x default battle speed** — snappier sessions (was 1x)
+- **Speed toggle** — 1x / 2x / 3x
 
 ---
 
@@ -123,13 +163,15 @@ The game logic, balance, economy, gacha pity system, server-authoritative design
 
 ## Project Status
 
-**Build:** Soft-Launch Ready + Live Ops Drop 1 (Sprint 13)
+**Build:** v1.1 "Juiced" + Live Ops Drop 1 (Sprint 13)
 **Server uptime:** 99.95%
 **Crash rate:** 0.8% (below 1% target)
 **Lint:** Clean (0 errors)
-**Browser-verified:** Boot → Login → Main Menu → Daily Claim → Gacha 10-pull → Yggdrasil Event → Event Stage → Squad Selection → Battle → Victory flow tested end-to-end
+**Browser-verified:** Boot → Login → Main Menu → Daily Claim → Gacha 10-pull → Campaign Stage → Squad Selection → Battle (with particles, combos, screen shake) → Victory (with star rating) → Daily Challenges → Achievements flow tested end-to-end
 **Live Ops:** Remote config endpoint live — hero balance hotfixes deployed without app-store resubmission
+**New Screens:** Daily Challenges, Achievements, Yggdrasil Event
+**New Battle Mechanics:** Combo system, Last Stand, Crit hits, Star ratings, Boss intros, Slow-mo, Screen shake, Particles, Floating damage numbers
 
 ---
 
-*End of README — Project Apothica v1.0 + Live Ops Drop 1*
+*End of README — Project Apothica v1.1 "Juiced" + Live Ops Drop 1*

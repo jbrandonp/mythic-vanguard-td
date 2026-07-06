@@ -102,6 +102,16 @@ export function MainMenu() {
       desc: `Limited-time Norse event! ${player.yggdrasilShards || 0} ◈ shards collected.`,
       unlocked: true,
     },
+    {
+      id: "daily_challenges", label: "Daily Challenges", icon: "🎯", color: "from-rose-600 to-pink-700",
+      desc: "3 rotating challenges — refresh every 24 hours. Claim your rewards!",
+      unlocked: true,
+    },
+    {
+      id: "achievements", label: "Achievements", icon: "🏅", color: "from-yellow-600 to-amber-700",
+      desc: "20 achievements to unlock. Claim gem rewards for each milestone.",
+      unlocked: true,
+    },
   ];
 
   return (

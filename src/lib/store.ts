@@ -24,7 +24,9 @@ export type Screen =
   | "shop"
   | "settings"
   | "yggdrasil_event"
-  | "guild";
+  | "guild"
+  | "daily_challenges"
+  | "achievements";
 
 export interface PlayerState {
   id: string;

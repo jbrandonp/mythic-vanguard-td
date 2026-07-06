@@ -34,6 +34,15 @@ function drawScene(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
+  // === Screen shake offset ===
+  let shakeX = 0, shakeY = 0;
+  if (state.shakeIntensity > 0 && state.shakeTimer > 0) {
+    shakeX = (Math.random() - 0.5) * state.shakeIntensity;
+    shakeY = (Math.random() - 0.5) * state.shakeIntensity;
+  }
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
   // Background (gradient based on realm)
   const realmGrad = state.stage.realm === "eastern_heavens"
     ? ["#3d2914", "#1a0e08"]
@@ -44,50 +53,96 @@ function drawScene(
   grad.addColorStop(0, realmGrad[0]);
   grad.addColorStop(1, realmGrad[1]);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillRect(-50, -50, CANVAS_W + 100, CANVAS_H + 100);
 
-  // Draw path
+  // Last stand red vignette
+  if (state.lastStandActive) {
+    const vGrad = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, CANVAS_W/3, CANVAS_W/2, CANVAS_H/2, CANVAS_W/1.5);
+    vGrad.addColorStop(0, "rgba(239,68,68,0)");
+    vGrad.addColorStop(1, "rgba(239,68,68,0.25)");
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+
+  // Slow-mo blue tint
+  if (state.slowMoTimer > 0) {
+    ctx.fillStyle = "rgba(96,165,250,0.12)";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+
+  // Draw path with glow
   const path = state.stage.path.map((p) => ({ x: p.x * CANVAS_W, y: p.y * CANVAS_H }));
+  // Outer glow
+  ctx.lineWidth = 36;
+  ctx.strokeStyle = "rgba(255,255,255,0.04)";
+  ctx.beginPath();
+  ctx.moveTo(path[0].x, path[0].y);
+  for (const p of path.slice(1)) ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  // Main path
   ctx.lineWidth = 30;
   ctx.strokeStyle = "rgba(255,255,255,0.08)";
   ctx.beginPath();
   ctx.moveTo(path[0].x, path[0].y);
   for (const p of path.slice(1)) ctx.lineTo(p.x, p.y);
   ctx.stroke();
-
-  // Draw path center line
+  // Path center line — animated dashes
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(255,255,255,0.25)";
+  ctx.strokeStyle = "rgba(255,255,255,0.3)";
   ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -state.elapsed * 30;
   ctx.beginPath();
   ctx.moveTo(path[0].x, path[0].y);
   for (const p of path.slice(1)) ctx.lineTo(p.x, p.y);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
 
-  // Draw slots
+  // Spawn portal at path start
+  const start = path[0];
+  const portalPulse = Math.sin(state.elapsed * 4) * 0.3 + 0.7;
+  ctx.beginPath();
+  ctx.arc(start.x, start.y, 18 * portalPulse, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(239,68,68,${0.3 * portalPulse})`;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(239,68,68,${0.6 * portalPulse})`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Exit portal at path end
+  const end = path[path.length - 1];
+  ctx.beginPath();
+  ctx.arc(end.x, end.y, 18, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(34,197,94,0.15)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(34,197,94,0.4)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Draw slots with pulsing animation when empty
   state.stage.slots.forEach((slot, idx) => {
     const x = slot.x * CANVAS_W;
     const y = slot.y * CANVAS_H;
     const occupied = state.occupiedSlots.has(idx);
+    if (occupied) return;
+    const pulse = Math.sin(state.elapsed * 3 + idx) * 0.15 + 0.85;
     ctx.beginPath();
-    ctx.arc(x, y, 22, 0, Math.PI * 2);
-    ctx.fillStyle = occupied ? "rgba(0,0,0,0)" : "rgba(255,255,255,0.06)";
+    ctx.arc(x, y, 22 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${0.04 * pulse})`;
     ctx.fill();
-    ctx.strokeStyle = selectedSlotIndex === idx ? "#FBBF24" : "rgba(255,255,255,0.25)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = selectedSlotIndex === idx ? "#FBBF24" : `rgba(255,255,255,${0.25 * pulse})`;
+    ctx.lineWidth = selectedSlotIndex === idx ? 3 : 2;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
-    if (!occupied) {
-      ctx.fillStyle = "rgba(255,255,255,0.4)";
-      ctx.font = "20px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("+", x, y + 7);
-    }
+    ctx.fillStyle = selectedSlotIndex === idx ? "#FBBF24" : "rgba(255,255,255,0.4)";
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("+", x, y + 7);
   });
 
-  // Draw towers
+  // === Draw towers with element icons + gradients ===
+  const elementSymbols: Record<string, string> = { frost: "❄", fire: "🔥", lightning: "⚡", elemental: "✦" };
   for (const t of state.towers) {
     const x = t.x * CANVAS_W;
     const y = t.y * CANVAS_H;
@@ -98,93 +153,284 @@ function drawScene(
       ctx.arc(x, y, rangeR, 0, Math.PI * 2);
       ctx.fillStyle = t.heroDef.color + "15";
       ctx.fill();
-      ctx.strokeStyle = t.heroDef.color + "60";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = t.heroDef.color + "80";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
       ctx.stroke();
+      ctx.setLineDash([]);
     }
-    // tower body
+
+    // Tower base shadow
+    ctx.beginPath();
+    ctx.ellipse(x, y + 16, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fill();
+
+    // Tower body — gradient circle
+    const tGrad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, 20);
+    tGrad.addColorStop(0, t.heroDef.color);
+    tGrad.addColorStop(1, shadeColor(t.heroDef.color, -40));
     ctx.beginPath();
     ctx.arc(x, y, 18, 0, Math.PI * 2);
-    ctx.fillStyle = t.heroDef.color;
+    ctx.fillStyle = tGrad;
     ctx.fill();
     ctx.strokeStyle = "#000";
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // letter
+    // Element icon
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 12px sans-serif";
+    ctx.font = "bold 16px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(t.heroDef.name.slice(0, 2), x, y + 4);
+    ctx.fillText(elementSymbols[t.heroDef.element] || "?", x, y + 5);
 
-    // HP bar
+    // Skill ready — glowing ring + element icon
+    if (state.elapsed >= t.skillReadyAt) {
+      const skillPulse = Math.sin(state.elapsed * 6) * 0.3 + 0.7;
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(251,191,36,${skillPulse})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // floating skill icon
+      ctx.fillStyle = `rgba(251,191,36,${skillPulse})`;
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText("⚡", x + 18, y - 14);
+    }
+
+    // HP bar with shield indicator
     const hpPct = (t.hp + t.shield) / (t.maxHp + t.shield);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
     ctx.fillRect(x - 20, y - 28, 40, 5);
     ctx.fillStyle = hpPct > 0.5 ? "#34D399" : hpPct > 0.25 ? "#FBBF24" : "#EF4444";
     ctx.fillRect(x - 20, y - 28, 40 * Math.max(0, hpPct), 5);
-
-    // skill ready indicator
-    if (state.elapsed >= t.skillReadyAt) {
-      ctx.beginPath();
-      ctx.arc(x + 15, y - 18, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#FBBF24";
-      ctx.fill();
+    if (t.shield > 0) {
+      ctx.fillStyle = "#60A5FA";
+      ctx.fillRect(x - 20, y - 28, 40 * Math.min(1, t.shield / (t.maxHp + t.shield)), 2);
     }
 
-    // level badge
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.fillRect(x - 18, y + 14, 16, 10);
-    ctx.fillStyle = "#fff";
-    ctx.font = "9px sans-serif";
-    ctx.fillText(`L${t.level}`, x - 10, y + 22);
+    // Level badge
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
+    ctx.fillRect(x - 20, y + 14, 18, 11);
+    ctx.fillStyle = "#FBBF24";
+    ctx.font = "bold 9px sans-serif";
+    ctx.fillText(`L${t.level}`, x - 11, y + 22);
+
+    // Buff indicators
+    if (state.elapsed < t.damageBuffUntil) {
+      ctx.fillStyle = "#EF4444";
+      ctx.font = "10px sans-serif";
+      ctx.fillText("▲", x - 22, y - 14);
+    }
+    if (state.elapsed < t.speedBuffUntil) {
+      ctx.fillStyle = "#60A5FA";
+      ctx.font = "10px sans-serif";
+      ctx.fillText("»", x + 22, y - 14);
+    }
   }
 
-  // Draw enemies
+  // === Draw enemies with better visuals ===
   for (const e of state.enemies) {
     const x = e.x * CANVAS_W;
     const y = e.y * CANVAS_H;
+    const isBoss = e.type.startsWith("boss_");
+
+    // Shadow
+    ctx.beginPath();
+    ctx.ellipse(x, y + e.size * 0.7, e.size * 0.9, e.size * 0.3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fill();
+
+    // Enemy body — gradient
+    const eGrad = ctx.createRadialGradient(x - e.size*0.3, y - e.size*0.3, 1, x, y, e.size);
+    eGrad.addColorStop(0, shadeColor(e.color, 30));
+    eGrad.addColorStop(1, e.color);
     ctx.beginPath();
     ctx.arc(x, y, e.size, 0, Math.PI * 2);
-    ctx.fillStyle = e.color;
+    ctx.fillStyle = eGrad;
     ctx.fill();
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isBoss ? "#FBBF24" : "#000";
+    ctx.lineWidth = isBoss ? 3 : 1.5;
     ctx.stroke();
 
-    // hp bar
-    const hpPct = e.hp / e.maxHp;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(x - e.size, y - e.size - 6, e.size * 2, 3);
-    ctx.fillStyle = hpPct > 0.5 ? "#EF4444" : "#F59E0B";
-    ctx.fillRect(x - e.size, y - e.size - 6, e.size * 2 * Math.max(0, hpPct), 3);
+    // Boss aura
+    if (isBoss) {
+      const auraPulse = Math.sin(state.elapsed * 3) * 0.2 + 0.3;
+      ctx.beginPath();
+      ctx.arc(x, y, e.size + 8, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(251,191,36,${auraPulse})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    // status effects
+    // HP bar
+    const hpPct = e.hp / e.maxHp;
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(x - e.size, y - e.size - 8, e.size * 2, isBoss ? 5 : 3);
+    ctx.fillStyle = hpPct > 0.5 ? "#EF4444" : hpPct > 0.25 ? "#F59E0B" : "#DC2626";
+    ctx.fillRect(x - e.size, y - e.size - 8, e.size * 2 * Math.max(0, hpPct), isBoss ? 5 : 3);
+
+    // Status effect icons
     if (e.stunned) {
       ctx.fillStyle = "#FBBF24";
-      ctx.font = "10px sans-serif";
-      ctx.fillText("★", x, y - e.size - 10);
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✦", x, y - e.size - 12);
     } else if (e.slowPct > 0) {
       ctx.fillStyle = "#60A5FA";
-      ctx.font = "10px sans-serif";
-      ctx.fillText("❄", x, y - e.size - 10);
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("❄", x, y - e.size - 12);
     }
     if (state.elapsed < e.burnUntil) {
       ctx.fillStyle = "#F87171";
       ctx.font = "10px sans-serif";
-      ctx.fillText("🔥", x + e.size, y - e.size - 5);
+      ctx.textAlign = "center";
+      ctx.fillText("•", x + e.size * 0.6, y - e.size * 0.6);
+    }
+
+    // Last stand slow indicator
+    if (state.lastStandActive) {
+      ctx.fillStyle = "#EF4444";
+      ctx.font = "9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("!", x, y + 3);
     }
   }
 
-  // Draw projectiles
+  // === Draw projectiles with trails ===
   for (const p of state.projectiles) {
+    // Trail
+    if (p.trail && p.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(p.trail[0].x * CANVAS_W, p.trail[0].y * CANVAS_H);
+      for (const t of p.trail.slice(1)) {
+        ctx.lineTo(t.x * CANVAS_W, t.y * CANVAS_H);
+      }
+      ctx.lineTo(p.x * CANVAS_W, p.y * CANVAS_H);
+      ctx.strokeStyle = p.color + "60";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    // Projectile head with glow
     const x = p.x * CANVAS_W;
     const y = p.y * CANVAS_H;
     ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
+    // glow
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + "40";
+    ctx.fill();
   }
+
+  // === Draw particles ===
+  for (const p of state.particles) {
+    const x = p.x * CANVAS_W;
+    const y = p.y * CANVAS_H;
+    const alpha = Math.max(0, p.life);
+    if (p.type === "ring") {
+      const expandSize = p.size * (1.5 - p.life);
+      ctx.beginPath();
+      ctx.arc(x, y, expandSize, 0, Math.PI * 2);
+      ctx.strokeStyle = p.color + Math.floor(alpha * 200).toString(16).padStart(2, "0");
+      ctx.lineWidth = 3 * alpha;
+      ctx.stroke();
+    } else if (p.type === "lightning") {
+      ctx.fillStyle = p.color + Math.floor(alpha * 255).toString(16).padStart(2, "0");
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      // lightning glow
+      ctx.beginPath();
+      ctx.arc(x, y, p.size * 2, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + Math.floor(alpha * 80).toString(16).padStart(2, "0");
+      ctx.fill();
+    } else {
+      // spark / shard / smoke
+      ctx.fillStyle = p.color + Math.floor(alpha * 255).toString(16).padStart(2, "0");
+      ctx.beginPath();
+      ctx.arc(x, y, p.size * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // === Draw floating texts ===
+  for (const ft of state.floatingTexts) {
+    const x = ft.x * CANVAS_W;
+    const y = ft.y * CANVAS_H;
+    const alpha = Math.max(0, ft.life);
+    const fontSize = ft.isCrit ? ft.size * (1 + (1 - alpha) * 0.5) : ft.size;
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.textAlign = "center";
+    // shadow
+    ctx.fillStyle = `rgba(0,0,0,${alpha * 0.8})`;
+    ctx.fillText(ft.text, x + 1, y + 1);
+    // main
+    ctx.fillStyle = ft.color + Math.floor(alpha * 255).toString(16).padStart(2, "0");
+    ctx.fillText(ft.text, x, y);
+  }
+
+  ctx.restore();
+
+  // === Boss intro overlay ===
+  if (state.bossIntroActive) {
+    const introAlpha = Math.min(1, state.bossIntroTimer / 2.5);
+    ctx.fillStyle = `rgba(0,0,0,${0.6 * introAlpha})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillStyle = `rgba(239,68,68,${introAlpha})`;
+    ctx.font = "bold 36px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("⚠ BOSS APPROACHES ⚠", CANVAS_W / 2, CANVAS_H / 2 - 20);
+    ctx.fillStyle = `rgba(251,191,36,${introAlpha})`;
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText(state.bossIntroName, CANVAS_W / 2, CANVAS_H / 2 + 20);
+  }
+
+  // === Combo counter (top-right) ===
+  if (state.combo >= 3) {
+    const comboAlpha = Math.min(1, state.comboTimer / 3);
+    const comboScale = 1 + Math.min(0.5, state.combo * 0.02);
+    ctx.save();
+    ctx.translate(CANVAS_W - 100, 60);
+    ctx.scale(comboScale, comboScale);
+    ctx.font = "bold 32px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = `rgba(251,191,36,${comboAlpha})`;
+    ctx.fillText(`${state.combo}`, 0, 0);
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillStyle = `rgba(255,255,255,${comboAlpha})`;
+    ctx.fillText("COMBO", 0, 16);
+    // combo timer bar
+    ctx.fillStyle = `rgba(255,255,255,${comboAlpha * 0.3})`;
+    ctx.fillRect(-60, 22, 60, 3);
+    ctx.fillStyle = `rgba(251,191,36,${comboAlpha})`;
+    ctx.fillRect(-60, 22, 60 * (state.comboTimer / 3), 3);
+    ctx.restore();
+  }
+
+  // === Last stand banner ===
+  if (state.lastStandActive) {
+    const lsPulse = Math.sin(state.elapsed * 8) * 0.3 + 0.7;
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = `rgba(239,68,68,${lsPulse})`;
+    ctx.fillText("LAST STAND!", CANVAS_W / 2, 40);
+    ctx.font = "10px sans-serif";
+    ctx.fillStyle = `rgba(255,255,255,${lsPulse * 0.7})`;
+    ctx.fillText("Enemies slowed 30% — hold the line!", CANVAS_W / 2, 56);
+  }
+}
+
+// Helper: shade a hex color
+function shadeColor(hex: string, percent: number): string {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const r = Math.max(0, Math.min(255, (num >> 16) + percent));
+  const g = Math.max(0, Math.min(255, ((num >> 8) & 0xff) + percent));
+  const b = Math.max(0, Math.min(255, (num & 0xff) + percent));
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
 }
 
 export function BattleScreen() {
@@ -202,7 +448,7 @@ export function BattleScreen() {
   const [, forceRender] = useState(0);
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
   const [selectedTower, setSelectedTower] = useState<number | null>(null);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(2); // Default 2x for snappier sessions
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<"won" | "lost" | null>(null);
   const [rewardGiven, setRewardGiven] = useState(false);
@@ -413,7 +659,10 @@ export function BattleScreen() {
         <div className="flex items-center gap-3 text-xs">
           <span className="text-amber-400 font-bold">🪙 {Math.floor(state.gold)}</span>
           <span className="text-emerald-400 font-bold">✦ {Math.floor(state.essence)}</span>
-          <span className="text-red-400 font-bold">♥ {state.lives}/{state.maxLives}</span>
+          <span className={`font-bold ${state.lastStandActive ? "text-red-400 animate-pulse" : "text-red-400"}`}>♥ {state.lives}/{state.maxLives}</span>
+          {state.combo >= 3 && (
+            <span className="text-amber-400 font-bold animate-pulse">{state.combo}x COMBO</span>
+          )}
           <span className="text-slate-400">Wave {Math.min(state.waveIndex + 1, state.stage.waves.length)}/{state.stage.waves.length}</span>
           <span className="text-slate-400">Kills: {state.enemiesKilled}</span>
           <span className="text-slate-400">{state.elapsed.toFixed(1)}s</span>
@@ -510,10 +759,36 @@ export function BattleScreen() {
                 <>
                   <div className="text-5xl mb-3">🏆</div>
                   <h2 className="text-2xl font-bold text-amber-300">Victory!</h2>
-                  <p className="text-sm text-slate-300 mt-2">
-                    Enemies slain: {state.enemiesKilled} · Gold earned: {state.totalGoldEarned}
+                  {/* Star rating */}
+                  <div className="flex justify-center gap-1 my-3">
+                    {[1, 2, 3].map((s) => (
+                      <span key={s} className={`text-4xl transition-all ${s <= state.stars ? "text-amber-400 scale-110" : "text-slate-700"} ${s <= state.stars ? "animate-pulse" : ""}`}>
+                        ★
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400 mb-3">
+                    {state.stars === 3 ? "PERFECT CLEAR!" : state.stars === 2 ? "Great victory!" : "Stage cleared"}
                   </p>
-                  <p className="text-xs text-slate-500 mt-2">Rewards have been credited to your account.</p>
+                  {/* Stats */}
+                  <div className="grid grid-cols-3 gap-2 my-3 text-xs">
+                    <div className="rounded-lg bg-slate-800/60 p-2">
+                      <div className="text-slate-400 text-[10px]">KILLS</div>
+                      <div className="text-amber-300 font-bold">{state.enemiesKilled}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-800/60 p-2">
+                      <div className="text-slate-400 text-[10px]">MAX COMBO</div>
+                      <div className="text-purple-300 font-bold">{state.maxCombo}x</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-800/60 p-2">
+                      <div className="text-slate-400 text-[10px]">GOLD</div>
+                      <div className="text-amber-300 font-bold">{state.totalGoldEarned}</div>
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    Lives remaining: {state.lives}/{state.maxLives}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2">Rewards credited to your account.</p>
                   <button
                     onClick={() => setScreen(battleMode === "campaign" ? "campaign" : "tower_climb")}
                     className="mt-4 px-6 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold hover:bg-amber-400"

@@ -21,6 +21,8 @@ import { BattlePassScreen } from "@/components/screens/BattlePassScreen";
 import { ShopScreen } from "@/components/screens/ShopScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { YggdrasilEventScreen } from "@/components/screens/YggdrasilEventScreen";
+import { DailyChallengesScreen } from "@/components/screens/DailyChallengesScreen";
+import { AchievementsScreen } from "@/components/screens/AchievementsScreen";
 import { Toast } from "@/components/game/Toast";
 import { TopBar } from "@/components/game/TopBar";
 
@@ -57,6 +59,8 @@ export default function Page() {
         {screen === "shop" && <ShopScreen />}
         {screen === "settings" && <SettingsScreen />}
         {screen === "yggdrasil_event" && <YggdrasilEventScreen />}
+        {screen === "daily_challenges" && <DailyChallengesScreen />}
+        {screen === "achievements" && <AchievementsScreen />}
       </main>
       <Toast />
     </div>
