@@ -142,6 +142,28 @@ const HERO_POWER: Record<string, { power: number; burst: number; sustain: number
   moltling: { power: 450, burst: 60, sustain: 20, control: 10 },
   pixie: { power: 380, burst: 25, sustain: 40, control: 40 },
   tideling: { power: 460, burst: 30, sustain: 60, control: 60 },
+  // Norse
+  thor: { power: 980, burst: 95, sustain: 30, control: 40 },
+  odin: { power: 880, burst: 50, sustain: 60, control: 80 },
+  freya: { power: 820, burst: 30, sustain: 95, control: 50 },
+  loki: { power: 850, burst: 85, sustain: 30, control: 50 },
+  tyr: { power: 800, burst: 40, sustain: 85, control: 65 },
+  heimdall: { power: 720, burst: 40, sustain: 50, control: 70 },
+  baldur: { power: 680, burst: 20, sustain: 90, control: 50 },
+  hel: { power: 780, burst: 75, sustain: 50, control: 40 },
+  fenrir: { power: 920, burst: 60, sustain: 90, control: 30 },
+  jormungandr: { power: 900, burst: 70, sustain: 40, control: 100 },
+  // Egyptian
+  ra: { power: 950, burst: 90, sustain: 35, control: 40 },
+  anubis: { power: 880, burst: 85, sustain: 30, control: 50 },
+  isis: { power: 850, burst: 30, sustain: 100, control: 60 },
+  horus: { power: 870, burst: 85, sustain: 35, control: 40 },
+  set: { power: 780, burst: 50, sustain: 75, control: 60 },
+  bastet: { power: 700, burst: 45, sustain: 50, control: 50 },
+  thoth: { power: 720, burst: 30, sustain: 60, control: 80 },
+  osiris: { power: 880, burst: 30, sustain: 95, control: 65 },
+  sekhmet: { power: 800, burst: 80, sustain: 55, control: 30 },
+  hathor: { power: 580, burst: 20, sustain: 75, control: 40 },
 };
 
 // Resolve a PvP match — returns winning side ("A" | "B") and scores

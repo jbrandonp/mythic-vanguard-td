@@ -77,7 +77,7 @@ export function HeroRosterScreen() {
           <FilterRow
             label="Pantheon"
             value={filter.pantheon}
-            options={[["all", "All"], ["eastern", "Eastern"], ["greco_roman", "Greco-Roman"], ["neutral", "Neutral"]]}
+            options={[["all", "All"], ["eastern", "Eastern"], ["greco_roman", "Greco-Roman"], ["neutral", "Neutral"], ["norse", "Norse"], ["egyptian", "Egyptian"]]}
             onChange={(v) => setFilter({ ...filter, pantheon: v as any })}
           />
           <FilterRow
