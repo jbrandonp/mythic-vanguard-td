@@ -3,6 +3,7 @@ import { useGameStore } from "@/lib/store";
 import { useState } from "react";
 import { HEROES, HERO_BY_ID, RARITY_COLORS, PANtheon_LABEL, ROLE_LABEL, ELEMENT_LABEL, ELEMENT_COLOR } from "@/lib/heroes";
 import { BackButton } from "@/components/game/BackButton";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
 
 export function SquadScreen() {
   const player = useGameStore((s) => s.player);
@@ -74,8 +75,8 @@ export function SquadScreen() {
               <div key={i} className={`aspect-square rounded-lg border-2 flex flex-col items-center justify-center p-2 ${hero ? "bg-slate-800/80" : "bg-slate-950/50 border-dashed border-slate-700"}`} style={hero ? { borderColor: RARITY_COLORS[hero.rarity] } : {}}>
                 {hero ? (
                   <>
-                    <div className="h-10 w-10 rounded-md flex items-center justify-center text-lg font-bold mb-1" style={{ background: hero.color + "40", color: hero.color }}>
-                      {hero.name.slice(0, 2)}
+                    <div className="h-12 w-12 rounded-lg overflow-hidden border-2 mb-1" style={{ borderColor: RARITY_COLORS[hero.rarity] }}>
+                      <HeroPortrait heroId={hero.id} name={hero.name} color={hero.color} size={48} />
                     </div>
                     <div className="text-[10px] font-semibold truncate w-full text-center">{hero.name}</div>
                     <div className="text-[9px] text-slate-400">{ROLE_LABEL[hero.role]}</div>
@@ -106,8 +107,8 @@ export function SquadScreen() {
                   }}
                 >
                   <div className="flex items-start justify-between">
-                    <div className="h-10 w-10 rounded-md flex items-center justify-center text-base font-bold" style={{ background: hero.color + "40", color: hero.color }}>
-                      {hero.name.slice(0, 2)}
+                    <div className="h-14 w-14 rounded-lg overflow-hidden border-2" style={{ borderColor: RARITY_COLORS[hero.rarity] }}>
+                      <HeroPortrait heroId={hero.id} name={hero.name} color={hero.color} size={56} />
                     </div>
                     <div className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: RARITY_COLORS[hero.rarity] + "30", color: RARITY_COLORS[hero.rarity] }}>
                       {hero.rarity[0].toUpperCase()}

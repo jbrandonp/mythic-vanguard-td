@@ -4,8 +4,9 @@ import { useGameStore } from "@/lib/store";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { getStage, ENEMY_TYPES } from "@/lib/campaign";
 import { buildTowerClimbStage } from "@/lib/modes";
-import { HERO_BY_ID } from "@/lib/heroes";
+import { HERO_BY_ID, RARITY_COLORS } from "@/lib/heroes";
 import { RUNE_BY_ID } from "@/lib/runes";
+import { HeroPortrait as BattleHeroPortrait } from "@/components/game/HeroPortrait";
 import {
   BattleState,
   BattleTower,
@@ -22,6 +23,33 @@ import {
 
 const CANVAS_W = 1000;
 const CANVAS_H = 600;
+
+// Preload hero portrait images + realm backgrounds
+const heroImageCache: Record<string, HTMLImageElement> = {};
+const realmImageCache: Record<string, HTMLImageElement> = {};
+
+function getHeroImage(heroId: string): HTMLImageElement | null {
+  if (heroImageCache[heroId]) {
+    return heroImageCache[heroId].complete && heroImageCache[heroId].naturalWidth > 0 ? heroImageCache[heroId] : null;
+  }
+  if (typeof window === "undefined") return null;
+  const img = new Image();
+  img.src = `/heroes/${heroId}.png`;
+  heroImageCache[heroId] = img;
+  return null;
+}
+
+function getRealmImage(realm: string): HTMLImageElement | null {
+  const key = realm === "neutral_zones" ? "neutral_zones" : realm;
+  if (realmImageCache[key]) {
+    return realmImageCache[key].complete && realmImageCache[key].naturalWidth > 0 ? realmImageCache[key] : null;
+  }
+  if (typeof window === "undefined") return null;
+  const img = new Image();
+  img.src = `/realms/${key}.png`;
+  realmImageCache[key] = img;
+  return null;
+}
 
 // Module-level draw function (no closure state — uses refs passed in)
 function drawScene(
@@ -43,17 +71,41 @@ function drawScene(
   ctx.save();
   ctx.translate(shakeX, shakeY);
 
-  // Background (gradient based on realm)
-  const realmGrad = state.stage.realm === "eastern_heavens"
-    ? ["#3d2914", "#1a0e08"]
-    : state.stage.realm === "olympian_peaks"
-    ? ["#0f3460", "#08203c"]
-    : ["#2d1b3d", "#1a0f25"];
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-  grad.addColorStop(0, realmGrad[0]);
-  grad.addColorStop(1, realmGrad[1]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(-50, -50, CANVAS_W + 100, CANVAS_H + 100);
+  // Background — try realm image first, fall back to gradient
+  const realmImg = getRealmImage(state.stage.realm);
+  if (realmImg) {
+    // Draw realm background image cover-fit
+    const imgRatio = realmImg.naturalWidth / realmImg.naturalHeight;
+    const canvasRatio = CANVAS_W / CANVAS_H;
+    let dw, dh, dx, dy;
+    if (imgRatio > canvasRatio) {
+      dh = CANVAS_H;
+      dw = dh * imgRatio;
+      dx = (CANVAS_W - dw) / 2;
+      dy = 0;
+    } else {
+      dw = CANVAS_W;
+      dh = dw / imgRatio;
+      dx = 0;
+      dy = (CANVAS_H - dh) / 2;
+    }
+    ctx.drawImage(realmImg, dx - 20, dy - 20, dw + 40, dh + 40);
+    // Darken overlay for readability
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  } else {
+    // Gradient fallback
+    const realmGrad = state.stage.realm === "eastern_heavens"
+      ? ["#3d2914", "#1a0e08"]
+      : state.stage.realm === "olympian_peaks"
+      ? ["#0f3460", "#08203c"]
+      : ["#2d1b3d", "#1a0f25"];
+    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+    grad.addColorStop(0, realmGrad[0]);
+    grad.addColorStop(1, realmGrad[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-50, -50, CANVAS_W + 100, CANVAS_H + 100);
+  }
 
   // Last stand red vignette
   if (state.lastStandActive) {
@@ -141,11 +193,15 @@ function drawScene(
     ctx.fillText("+", x, y + 7);
   });
 
-  // === Draw towers with element icons + gradients ===
+  // === Draw towers with hero portraits + rarity borders ===
   const elementSymbols: Record<string, string> = { frost: "❄", fire: "🔥", lightning: "⚡", elemental: "✦" };
+  const rarityColors: Record<string, string> = {
+    common: "#9CA3AF", rare: "#3B82F6", epic: "#A855F7", legendary: "#F59E0B",
+  };
   for (const t of state.towers) {
     const x = t.x * CANVAS_W;
     const y = t.y * CANVAS_H;
+    const rarityColor = rarityColors[t.heroDef.rarity] || "#9CA3AF";
     // range circle (if selected)
     if (selectedTower === t.id) {
       const rangeR = (t.attackRange / 700) * CANVAS_W;
@@ -162,78 +218,147 @@ function drawScene(
 
     // Tower base shadow
     ctx.beginPath();
-    ctx.ellipse(x, y + 16, 16, 5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.ellipse(x, y + 22, 20, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fill();
 
-    // Tower body — gradient circle
-    const tGrad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, 20);
-    tGrad.addColorStop(0, t.heroDef.color);
-    tGrad.addColorStop(1, shadeColor(t.heroDef.color, -40));
+    // Tower body — try hero portrait image, fall back to gradient circle
+    const heroImg = getHeroImage(t.heroDef.id);
+    const towerRadius = 22;
+    if (heroImg) {
+      // Draw portrait in circle with rarity border
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, towerRadius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      // Cover-fit the portrait
+      const imgRatio = heroImg.naturalWidth / heroImg.naturalHeight;
+      let dw, dh;
+      if (imgRatio > 1) {
+        dh = towerRadius * 2;
+        dw = dh * imgRatio;
+      } else {
+        dw = towerRadius * 2;
+        dh = dw / imgRatio;
+      }
+      ctx.drawImage(heroImg, x - dw / 2, y - dh / 2, dw, dh);
+      ctx.restore();
+      // Rarity border
+      ctx.beginPath();
+      ctx.arc(x, y, towerRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = rarityColor;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Inner glow ring
+      ctx.beginPath();
+      ctx.arc(x, y, towerRadius - 1, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.3)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      // Gradient fallback
+      const tGrad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, 20);
+      tGrad.addColorStop(0, t.heroDef.color);
+      tGrad.addColorStop(1, shadeColor(t.heroDef.color, -40));
+      ctx.beginPath();
+      ctx.arc(x, y, towerRadius, 0, Math.PI * 2);
+      ctx.fillStyle = tGrad;
+      ctx.fill();
+      ctx.strokeStyle = rarityColor;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Element icon as fallback
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(elementSymbols[t.heroDef.element] || "?", x, y + 5);
+    }
+
+    // Element badge (small circle bottom-right)
     ctx.beginPath();
-    ctx.arc(x, y, 18, 0, Math.PI * 2);
-    ctx.fillStyle = tGrad;
+    ctx.arc(x + 16, y + 14, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
     ctx.fill();
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = t.heroDef.color;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-
-    // Element icon
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 16px sans-serif";
+    ctx.font = "10px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(elementSymbols[t.heroDef.element] || "?", x, y + 5);
+    ctx.fillText(elementSymbols[t.heroDef.element] || "?", x + 16, y + 17);
 
-    // Skill ready — glowing ring + element icon
+    // Skill ready — glowing ring + icon
     if (state.elapsed >= t.skillReadyAt) {
       const skillPulse = Math.sin(state.elapsed * 6) * 0.3 + 0.7;
       ctx.beginPath();
-      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.arc(x, y, towerRadius + 4, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(251,191,36,${skillPulse})`;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
       // floating skill icon
       ctx.fillStyle = `rgba(251,191,36,${skillPulse})`;
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText("⚡", x + 18, y - 14);
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x + 20, y - 18);
     }
 
     // HP bar with shield indicator
     const hpPct = (t.hp + t.shield) / (t.maxHp + t.shield);
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.fillRect(x - 20, y - 28, 40, 5);
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
+    ctx.fillRect(x - 22, y - 32, 44, 5);
     ctx.fillStyle = hpPct > 0.5 ? "#34D399" : hpPct > 0.25 ? "#FBBF24" : "#EF4444";
-    ctx.fillRect(x - 20, y - 28, 40 * Math.max(0, hpPct), 5);
+    ctx.fillRect(x - 22, y - 32, 44 * Math.max(0, hpPct), 5);
     if (t.shield > 0) {
       ctx.fillStyle = "#60A5FA";
-      ctx.fillRect(x - 20, y - 28, 40 * Math.min(1, t.shield / (t.maxHp + t.shield)), 2);
+      ctx.fillRect(x - 22, y - 32, 44 * Math.min(1, t.shield / (t.maxHp + t.shield)), 2);
     }
 
     // Level badge
-    ctx.fillStyle = "rgba(0,0,0,0.8)";
-    ctx.fillRect(x - 20, y + 14, 18, 11);
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillRect(x - 22, y + 18, 18, 11);
     ctx.fillStyle = "#FBBF24";
     ctx.font = "bold 9px sans-serif";
-    ctx.fillText(`L${t.level}`, x - 11, y + 22);
+    ctx.textAlign = "center";
+    ctx.fillText(`L${t.level}`, x - 13, y + 26);
 
     // Buff indicators
     if (state.elapsed < t.damageBuffUntil) {
       ctx.fillStyle = "#EF4444";
-      ctx.font = "10px sans-serif";
-      ctx.fillText("▲", x - 22, y - 14);
+      ctx.font = "11px sans-serif";
+      ctx.fillText("▲", x - 22, y - 18);
     }
     if (state.elapsed < t.speedBuffUntil) {
       ctx.fillStyle = "#60A5FA";
-      ctx.font = "10px sans-serif";
-      ctx.fillText("»", x + 22, y - 14);
+      ctx.font = "11px sans-serif";
+      ctx.fillText("»", x + 22, y - 18);
     }
   }
 
-  // === Draw enemies with better visuals ===
+  // === Draw enemies with distinct shapes per type ===
+  // Shape per enemy type for instant visual recognition
+  const enemyShapes: Record<string, "circle" | "hexagon" | "triangle" | "square" | "diamond" | "pentagon" | "star"> = {
+    grunt: "hexagon",
+    runner: "triangle",
+    brute: "square",
+    shaman: "diamond",
+    healer: "circle",
+    flying: "pentagon",
+    einherjar: "hexagon",
+    frost_jotun: "square",
+    raven_spirit: "triangle",
+    surtrling: "diamond",
+    boss_eastern: "star",
+    boss_olympian: "star",
+    boss_neutral: "star",
+    boss_norse: "star",
+  };
+
   for (const e of state.enemies) {
     const x = e.x * CANVAS_W;
     const y = e.y * CANVAS_H;
     const isBoss = e.type.startsWith("boss_");
+    const shape = enemyShapes[e.type] || "circle";
 
     // Shadow
     ctx.beginPath();
@@ -245,13 +370,62 @@ function drawScene(
     const eGrad = ctx.createRadialGradient(x - e.size*0.3, y - e.size*0.3, 1, x, y, e.size);
     eGrad.addColorStop(0, shadeColor(e.color, 30));
     eGrad.addColorStop(1, e.color);
+
+    // Draw shape
     ctx.beginPath();
-    ctx.arc(x, y, e.size, 0, Math.PI * 2);
+    if (shape === "circle") {
+      ctx.arc(x, y, e.size, 0, Math.PI * 2);
+    } else if (shape === "hexagon") {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = x + Math.cos(a) * e.size;
+        const py = y + Math.sin(a) * e.size;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (shape === "triangle") {
+      ctx.moveTo(x, y - e.size);
+      ctx.lineTo(x + e.size * 0.866, y + e.size * 0.5);
+      ctx.lineTo(x - e.size * 0.866, y + e.size * 0.5);
+      ctx.closePath();
+    } else if (shape === "square") {
+      ctx.rect(x - e.size * 0.85, y - e.size * 0.85, e.size * 1.7, e.size * 1.7);
+    } else if (shape === "diamond") {
+      ctx.moveTo(x, y - e.size);
+      ctx.lineTo(x + e.size, y);
+      ctx.lineTo(x, y + e.size);
+      ctx.lineTo(x - e.size, y);
+      ctx.closePath();
+    } else if (shape === "pentagon") {
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        const px = x + Math.cos(a) * e.size;
+        const py = y + Math.sin(a) * e.size;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (shape === "star") {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? e.size : e.size * 0.5;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
     ctx.fillStyle = eGrad;
     ctx.fill();
     ctx.strokeStyle = isBoss ? "#FBBF24" : "#000";
     ctx.lineWidth = isBoss ? 3 : 1.5;
     ctx.stroke();
+
+    // Enemy type letter for clarity
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.font = `bold ${Math.floor(e.size * 0.7)}px sans-serif`;
+    ctx.textAlign = "center";
+    const typeLetter = e.type === "grunt" ? "G" : e.type === "runner" ? "R" : e.type === "brute" ? "B" : e.type === "shaman" ? "S" : e.type === "healer" ? "H" : e.type === "flying" ? "W" : e.type === "einherjar" ? "E" : e.type === "frost_jotun" ? "J" : e.type === "raven_spirit" ? "V" : e.type === "surtrling" ? "U" : e.type.startsWith("boss") ? "☠" : "?";
+    ctx.fillText(typeLetter, x, y + e.size * 0.25);
 
     // Boss aura
     if (isBoss) {
@@ -261,6 +435,10 @@ function drawScene(
       ctx.strokeStyle = `rgba(251,191,36,${auraPulse})`;
       ctx.lineWidth = 2;
       ctx.stroke();
+      // Boss name above
+      ctx.fillStyle = `rgba(251,191,36,${auraPulse + 0.3})`;
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(ENEMY_TYPES[e.type]?.name || "BOSS", x, y - e.size - 14);
     }
 
     // HP bar
@@ -703,11 +881,14 @@ export function BattleScreen() {
                       onClick={() => deployHero(hid)}
                       disabled={!canAfford}
                       className={`flex-shrink-0 w-32 rounded-lg border-2 p-2 text-left ${canAfford ? "hover:scale-105" : "opacity-40"}`}
-                      style={{ borderColor: hero.color }}
+                      style={{ borderColor: RARITY_COLORS[hero.rarity] }}
                     >
-                      <div className="text-xs font-bold truncate">{hero.name}</div>
-                      <div className="text-[10px] text-slate-400">{hero.element} · {hero.role}</div>
-                      <div className="text-[10px] text-amber-400 mt-1">Cost: {rarityCost}🪙</div>
+                      <div className="h-12 w-12 mx-auto rounded-md overflow-hidden border-2 mb-1" style={{ borderColor: RARITY_COLORS[hero.rarity] }}>
+                        <BattleHeroPortrait heroId={hero.id} name={hero.name} color={hero.color} />
+                      </div>
+                      <div className="text-xs font-bold truncate text-center">{hero.name}</div>
+                      <div className="text-[10px] text-slate-400 text-center">{hero.element} · {hero.role}</div>
+                      <div className="text-[10px] text-amber-400 mt-1 text-center">Cost: {rarityCost}🪙</div>
                     </button>
                   );
                 })}
@@ -724,8 +905,8 @@ export function BattleScreen() {
           <div className="absolute bottom-0 left-0 right-0 bg-slate-950/95 border-t border-slate-700 p-3">
             <div className="max-w-4xl mx-auto flex items-center gap-4">
               <div className="flex-shrink-0">
-                <div className="h-14 w-14 rounded-lg flex items-center justify-center text-lg font-bold" style={{ background: selectedTowerObj.heroDef.color + "30", color: selectedTowerObj.heroDef.color, border: `2px solid ${selectedTowerObj.heroDef.color}` }}>
-                  {selectedTowerObj.heroDef.name.slice(0, 2)}
+                <div className="h-14 w-14 rounded-lg overflow-hidden flex items-center justify-center" style={{ border: `2px solid ${RARITY_COLORS[selectedTowerObj.heroDef.rarity]}`, background: selectedTowerObj.heroDef.color + "20" }}>
+                  <BattleHeroPortrait heroId={selectedTowerObj.heroDef.id} name={selectedTowerObj.heroDef.name} color={selectedTowerObj.heroDef.color} />
                 </div>
               </div>
               <div className="flex-1 min-w-0">

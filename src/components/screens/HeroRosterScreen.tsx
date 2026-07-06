@@ -3,6 +3,7 @@ import { useGameStore } from "@/lib/store";
 import { useState } from "react";
 import { HEROES, HERO_BY_ID, RARITY_COLORS, PANtheon_LABEL, ROLE_LABEL, ELEMENT_LABEL, ELEMENT_COLOR, Rarity, Pantheon, Role } from "@/lib/heroes";
 import { BackButton } from "@/components/game/BackButton";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
 
 export function HeroRosterScreen() {
   const heroes = useGameStore((s) => s.heroes);
@@ -64,12 +65,12 @@ export function HeroRosterScreen() {
                       useGameStore.setState({ selectedHeroInstanceId: ownedInst?.id });
                       setScreen("hero_detail");
                     }}
-                    className="text-left rounded-lg border-2 p-2 hover:scale-[1.03] transition"
+                    className="text-left rounded-lg border-2 p-2 hover:scale-[1.03] transition group"
                     style={{ borderColor: RARITY_COLORS[hero.rarity], background: `linear-gradient(to bottom, ${hero.color}20, #0f172a 70%)` }}
                   >
                     <div className="flex items-start justify-between">
-                      <div className="h-10 w-10 rounded-md flex items-center justify-center text-base font-bold" style={{ background: hero.color + "40", color: hero.color }}>
-                        {hero.name.slice(0, 2)}
+                      <div className="h-16 w-16 rounded-lg overflow-hidden border-2 flex items-center justify-center" style={{ borderColor: RARITY_COLORS[hero.rarity], background: hero.color + "20" }}>
+                        <HeroPortrait heroId={hero.id} name={hero.name} color={hero.color} size={64} />
                       </div>
                       <div className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: RARITY_COLORS[hero.rarity] + "30", color: RARITY_COLORS[hero.rarity] }}>
                         {hero.rarity[0].toUpperCase()}
@@ -94,12 +95,14 @@ export function HeroRosterScreen() {
                 <button
                   key={hero.id}
                   onClick={() => setScreen("gacha")}
-                  className="text-left rounded-lg border-2 border-slate-800 p-2 opacity-60 hover:opacity-100 transition"
+                  className="text-left rounded-lg border-2 border-slate-800 p-2 opacity-70 hover:opacity-100 transition group relative overflow-hidden"
                   style={{ background: `linear-gradient(to bottom, ${hero.color}10, #0f172a 70%)` }}
                 >
                   <div className="flex items-start justify-between">
-                    <div className="h-10 w-10 rounded-md flex items-center justify-center text-base font-bold bg-slate-800 text-slate-600">
-                      ?
+                    <div className="h-16 w-16 rounded-lg overflow-hidden border-2 border-slate-700 flex items-center justify-center relative">
+                      <div className="absolute inset-0 backdrop-blur-sm bg-slate-900/40" />
+                      <HeroPortrait heroId={hero.id} name={hero.name} color={hero.color} size={64} />
+                      <div className="absolute inset-0 flex items-center justify-center text-2xl text-slate-300">🔒</div>
                     </div>
                     <div className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: RARITY_COLORS[hero.rarity] + "20", color: RARITY_COLORS[hero.rarity] }}>
                       {hero.rarity[0].toUpperCase()}

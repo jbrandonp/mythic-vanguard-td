@@ -3,6 +3,7 @@ import { useGameStore } from "@/lib/store";
 import { useState } from "react";
 import { HEROES, RARITY_COLORS } from "@/lib/heroes";
 import { BackButton } from "@/components/game/BackButton";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
 
 export function GachaScreen() {
   const player = useGameStore((s) => s.player);
@@ -86,8 +87,8 @@ export function GachaScreen() {
               if (!h) return null;
               return (
                 <div key={id} className="rounded-lg border-2 p-2 text-center" style={{ borderColor: RARITY_COLORS[h.rarity], background: `linear-gradient(to bottom, ${h.color}30, #0f172a 60%)` }}>
-                  <div className="h-12 w-12 mx-auto rounded-md flex items-center justify-center text-base font-bold" style={{ background: h.color + "40", color: h.color }}>
-                    {h.name.slice(0, 2)}
+                  <div className="h-16 w-16 mx-auto rounded-lg overflow-hidden border-2" style={{ borderColor: RARITY_COLORS[h.rarity] }}>
+                    <HeroPortrait heroId={h.id} name={h.name} color={h.color} size={64} />
                   </div>
                   <div className="text-[10px] font-semibold mt-1 truncate">{h.name}</div>
                   <div className="text-[9px] text-amber-400">RATE UP</div>
@@ -134,11 +135,11 @@ export function GachaScreen() {
                   return (
                     <div
                       key={i}
-                      className="rounded-lg border-2 p-2 text-center"
+                      className="rounded-lg border-2 p-2 text-center animate-in fade-in zoom-in duration-300"
                       style={{ borderColor: RARITY_COLORS[p.rarity as keyof typeof RARITY_COLORS], background: `linear-gradient(to bottom, ${hero.color}30, #0f172a 60%)` }}
                     >
-                      <div className="h-10 w-10 mx-auto rounded-md flex items-center justify-center text-xs font-bold" style={{ background: hero.color + "40", color: hero.color }}>
-                        {hero.name.slice(0, 2)}
+                      <div className="h-14 w-14 mx-auto rounded-lg overflow-hidden border-2" style={{ borderColor: RARITY_COLORS[p.rarity as keyof typeof RARITY_COLORS] }}>
+                        <HeroPortrait heroId={hero.id} name={hero.name} color={hero.color} size={56} />
                       </div>
                       <div className="text-[9px] font-semibold mt-1 truncate">{hero.name}</div>
                       <div className="text-[9px]" style={{ color: RARITY_COLORS[p.rarity as keyof typeof RARITY_COLORS] }}>{p.rarity}</div>

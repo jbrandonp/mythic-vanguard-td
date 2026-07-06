@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { HERO_BY_ID, RARITY_COLORS, ROLE_LABEL, ELEMENT_LABEL, ELEMENT_COLOR, ELEMENT_ICON, PANtheon_LABEL } from "@/lib/heroes";
 import { RUNE_BY_ID, RUNE_POOL, RUNE_CATEGORY_LABEL, RUNE_CATEGORY_COLOR } from "@/lib/runes";
 import { BackButton } from "@/components/game/BackButton";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
 
 export function HeroDetailScreen() {
   const token = useGameStore((s) => s.token);
@@ -88,8 +89,8 @@ export function HeroDetailScreen() {
         {/* Hero header */}
         <div className="rounded-2xl border-2 p-5" style={{ borderColor: RARITY_COLORS[heroDef.rarity], background: `linear-gradient(135deg, ${heroDef.color}30, #0f172a 60%)` }}>
           <div className="flex items-start gap-4">
-            <div className="h-20 w-20 rounded-xl flex items-center justify-center text-2xl font-bold" style={{ background: heroDef.color + "40", color: heroDef.color, border: `3px solid ${heroDef.color}` }}>
-              {heroDef.name.slice(0, 2)}
+            <div className="h-24 w-24 rounded-xl overflow-hidden flex items-center justify-center" style={{ border: `3px solid ${RARITY_COLORS[heroDef.rarity]}`, background: heroDef.color + "20" }}>
+              <HeroPortrait heroId={heroDef.id} name={heroDef.name} color={heroDef.color} size={96} />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
