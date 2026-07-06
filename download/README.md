@@ -1,11 +1,65 @@
 # Project Apothica — Mythic Vanguard TD
 
-**Final Deliverables Package** — Version 1.1 "Juiced" + Live Ops Drop 1 (Sprint 13)
+**Final Deliverables Package** — Version 1.2 "Visual Overhaul" + Live Ops Drop 1
 Compiled: July 2026
 
 ---
 
-## What's New in v1.1 "Juiced"
+## What's New in v1.2 "Visual Overhaul"
+
+A complete visual redesign based on deep analysis of top mobile games (Arknights, Genshin Impact, Clash Royale, Raid: Shadow Legends). Every screen has been rebuilt with proper art, layout, and visual hierarchy.
+
+### Generated Art Assets (36 total)
+- **31 hero portraits** — AI-generated anime-style painterly portraits for every hero (864x1152)
+- **3 realm backgrounds** — Eastern Heavens (cherry blossom), Olympian Peaks (marble columns), Neutral Zones (crystal caves) at 1344x768
+- **2 UI backgrounds** — Boot splash (hero silhouettes vs dimensional rift) + Menu hub (Aethermoor city)
+
+### Redesigned Screens
+
+**Boot Screen** — Cinematic entry with splash art background, animated logo, floating particles, lore card, and staggered fade-in animations
+
+**Main Menu** — Complete game hub redesign:
+- Player header card with avatar, level, XP bar, and currency quick-view
+- **Hero Spotlight carousel** — auto-rotating showcase of legendary/epic heroes with portrait, lore, and skill name
+- Daily login banner
+- Primary action cards (Campaign + Summon) — large with gradient backgrounds
+- Secondary action grid — 12 features in compact icon cards
+- Menu background art with darken overlay
+
+**Campaign Screen** — Realm-themed chapter cards:
+- Realm filter tabs (All / Eastern / Olympian / Shattered) with realm icons
+- Chapter grouping with realm-colored headers and icons
+- Stage cards with difficulty stars, rewards, and clear status
+- Yggdrasil event teaser at bottom
+
+**Squad Screen** — Hero selection with portraits:
+- 5 squad slots showing hero portraits with rarity borders
+- Squad stats bar (Power, Tanks, DPS, Support counts)
+- Role filter chips with icons (🛡 Tank, ⚔ DPS, ✚ Healer, ✦ Support)
+- Hero cards with portrait, element icon, level badge, and role icon
+
+**Hero Roster** — Collection screen:
+- Collection progress bar with rarity breakdown
+- Three filter rows (Pantheon, Role, Rarity)
+- Large portrait cards with rarity borders, element icons, and level badges
+- Locked heroes shown with blur + lock icon
+
+**Battle Screen** — Realm backgrounds + better visuals:
+- Realm background art (Eastern/Olympian/Neutral) with darken overlay
+- Hero portrait towers with rarity borders and element badges
+- Distinct enemy shapes per type (hexagon/triangle/square/diamond/pentagon/star)
+- Boss intro cinematic, particles, screen shake, slow-mo, combo system
+
+**TopBar** — Cleaner currency chips with colored backgrounds and icons
+
+### Verification
+- ESLint: Clean (0 errors)
+- Browser-verified: Boot → Login → Main Menu (with hero carousel) → Campaign → Squad (with portraits) → Battle (with realm bg) → Victory (with stars) flow tested
+- 29 hero portraits loaded, 3 realm backgrounds loaded, 2 UI backgrounds loaded
+
+---
+
+## What's In This Package
 
 Based on deep analysis of viral mobile game mechanics (Flappy Bird, Angry Birds, Subway Surfers, Clash Royale — Hook Model: Trigger → Action → Variable Reward → Investment), the game now includes:
 
