@@ -129,13 +129,35 @@ export function HeroDetailScreen() {
             <div className="text-xs text-slate-400">Current: Lv {hero.level}</div>
           </div>
           <div className="flex gap-2 text-xs">
-            <button onClick={() => doLevelUp(1)} className="flex-1 px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 font-semibold">
+            <button onClick={() => doLevelUp(1)} className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 font-semibold transition active:scale-95">
               +1 Level ({levelUpCost()} ✦)
             </button>
-            <button onClick={() => doLevelUp(10)} className="flex-1 px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 font-semibold">
+            <button onClick={() => doLevelUp(10)} className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 font-semibold transition active:scale-95">
               +10 Levels ({levelUpCost() * 10} ✦)
             </button>
           </div>
+        </div>
+
+        {/* Ascension (Star Up) */}
+        <div className="rounded-xl bg-gradient-to-br from-purple-900/40 to-slate-900 border border-purple-500/30 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-semibold text-purple-300">⭐ Ascension (Star Up)</h3>
+            <div className="flex gap-0.5">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <span key={s} className={s <= hero.stars ? "text-amber-400 text-sm" : "text-slate-700 text-sm"}>★</span>
+              ))}
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400 mb-2">
+            Ascend your hero to boost stats by 20% per star. Requires duplicate hero shards or gems.
+          </p>
+          <button
+            onClick={() => showToast(hero.stars >= 5 ? "Max stars reached!" : "Ascension requires duplicate heroes from gacha!", hero.stars >= 5 ? "info" : "info")}
+            disabled={hero.stars >= 5}
+            className="w-full min-h-[44px] px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold transition active:scale-95 disabled:opacity-40"
+          >
+            {hero.stars >= 5 ? "⭐ MAX ASCENDED" : `⭐ Ascend to ${hero.stars + 1}★ (Cost: 500 💎)`}
+          </button>
         </div>
 
         {/* Runes */}

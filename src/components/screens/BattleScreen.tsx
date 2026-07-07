@@ -861,6 +861,20 @@ export function BattleScreen() {
             <span className="text-amber-400 font-bold animate-pulse">{state.combo}x COMBO</span>
           )}
           <span className="text-slate-400">Wave {Math.min(state.waveIndex + 1, state.stage.waves.length)}/{state.stage.waves.length}</span>
+          {/* Wave preview — show incoming enemies */}
+          {state.stage.waves[state.waveIndex] && state.waveSpawnQueue.length > 0 && (
+            <div className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800/60 border border-slate-700/50">
+              <span className="text-[9px] text-slate-500">NEXT:</span>
+              {state.stage.waves[state.waveIndex].enemies.slice(0, 4).map((eg, i) => {
+                const def = ENEMY_TYPES[eg.type];
+                return def ? (
+                  <span key={i} className="text-[9px]" style={{ color: def.color }}>
+                    {def.name.slice(0, 3)}×{eg.count}
+                  </span>
+                ) : null;
+              })}
+            </div>
+          )}
           <span className="text-slate-400">Kills: {state.enemiesKilled}</span>
           <span className="text-slate-400">{state.elapsed.toFixed(1)}s</span>
           <button onClick={() => setPaused(!paused)} className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">
@@ -956,46 +970,15 @@ export function BattleScreen() {
           <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
             <div className="bg-slate-900 border-2 border-amber-500/60 rounded-2xl p-6 sm:p-8 max-w-sm w-full mx-4 text-center">
               {result === "won" ? (
-                <>
-                  <div className="text-5xl mb-3">🏆</div>
-                  <h2 className="text-2xl font-bold text-amber-300">Victory!</h2>
-                  {/* Star rating */}
-                  <div className="flex justify-center gap-1 my-3">
-                    {[1, 2, 3].map((s) => (
-                      <span key={s} className={`text-4xl transition-all ${s <= state.stars ? "text-amber-400 scale-110" : "text-slate-700"} ${s <= state.stars ? "animate-pulse" : ""}`}>
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                  <p className="text-xs text-slate-400 mb-3">
-                    {state.stars === 3 ? "PERFECT CLEAR!" : state.stars === 2 ? "Great victory!" : "Stage cleared"}
-                  </p>
-                  {/* Stats */}
-                  <div className="grid grid-cols-3 gap-2 my-3 text-xs">
-                    <div className="rounded-lg bg-slate-800/60 p-2">
-                      <div className="text-slate-400 text-[10px]">KILLS</div>
-                      <div className="text-amber-300 font-bold">{state.enemiesKilled}</div>
-                    </div>
-                    <div className="rounded-lg bg-slate-800/60 p-2">
-                      <div className="text-slate-400 text-[10px]">MAX COMBO</div>
-                      <div className="text-purple-300 font-bold">{state.maxCombo}x</div>
-                    </div>
-                    <div className="rounded-lg bg-slate-800/60 p-2">
-                      <div className="text-slate-400 text-[10px]">GOLD</div>
-                      <div className="text-amber-300 font-bold">{state.totalGoldEarned}</div>
-                    </div>
-                  </div>
-                  <div className="text-xs text-slate-400">
-                    Lives remaining: {state.lives}/{state.maxLives}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-2">Rewards credited to your account.</p>
-                  <button
-                    onClick={() => setScreen(battleMode === "campaign" ? "campaign" : "tower_climb")}
-                    className="mt-4 px-6 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold hover:bg-amber-400"
-                  >
-                    Continue
-                  </button>
-                </>
+                <VictoryScreen
+                  stars={state.stars}
+                  kills={state.enemiesKilled}
+                  maxCombo={state.maxCombo}
+                  goldEarned={state.totalGoldEarned}
+                  lives={state.lives}
+                  maxLives={state.maxLives}
+                  onContinue={() => setScreen(battleMode === "campaign" ? "campaign" : "tower_climb")}
+                />
               ) : (
                 <>
                   <div className="text-5xl mb-3">💀</div>
@@ -1015,5 +998,124 @@ export function BattleScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+// Victory screen with animated reward sequence
+function VictoryScreen({ stars, kills, maxCombo, goldEarned, lives, maxLives, onContinue }: {
+  stars: number;
+  kills: number;
+  maxCombo: number;
+  goldEarned: number;
+  lives: number;
+  maxLives: number;
+  onContinue: () => void;
+}) {
+  const [phase, setPhase] = useState(0); // 0=stars, 1=stats, 2=reward, 3=button
+  const [showStars, setShowStars] = useState(0);
+
+  // Animate phases
+  useEffect(() => {
+    const timers: number[] = [];
+    // Phase 0: show stars one by one
+    for (let i = 1; i <= stars; i++) {
+      timers.push(window.setTimeout(() => setShowStars(i), 300 * i));
+    }
+    timers.push(window.setTimeout(() => setPhase(1), 300 * stars + 500));
+    timers.push(window.setTimeout(() => setPhase(2), 300 * stars + 1200));
+    timers.push(window.setTimeout(() => setPhase(3), 300 * stars + 2000));
+    return () => timers.forEach(t => clearTimeout(t));
+  }, [stars]);
+
+  return (
+    <>
+      {/* Trophy */}
+      <div className="text-6xl mb-3 animate-in zoom-in-50 duration-500">🏆</div>
+
+      {/* Title */}
+      <h2 className="text-3xl font-black text-amber-300 animate-in fade-in slide-in-from-top-4 duration-700">
+        VICTORY!
+      </h2>
+
+      {/* Stars */}
+      <div className="flex justify-center gap-2 my-4">
+        {[1, 2, 3].map((s) => (
+          <span
+            key={s}
+            className={`text-5xl transition-all duration-500 ${
+              s <= showStars
+                ? "text-amber-400 scale-125 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+                : "text-slate-800 scale-100"
+            }`}
+            style={{
+              transitionDelay: `${s * 100}ms`,
+            }}
+          >
+            ★
+          </span>
+        ))}
+      </div>
+
+      {/* Subtitle */}
+      <p className="text-sm font-bold mb-3 animate-in fade-in duration-500" style={{ animationDelay: "0.5s" }}>
+        {stars === 3 ? (
+          <span className="text-amber-300">⭐ PERFECT CLEAR! ⭐</span>
+        ) : stars === 2 ? (
+          <span className="text-purple-300">Great Victory!</span>
+        ) : (
+          <span className="text-emerald-300">Stage Cleared!</span>
+        )}
+      </p>
+
+      {/* Stats — appear in phase 1 */}
+      {phase >= 1 && (
+        <div className="grid grid-cols-3 gap-2 my-3 text-xs animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="rounded-lg bg-slate-800/60 p-2">
+            <div className="text-slate-400 text-[10px]">KILLS</div>
+            <div className="text-amber-300 font-bold text-sm">{kills}</div>
+          </div>
+          <div className="rounded-lg bg-slate-800/60 p-2">
+            <div className="text-slate-400 text-[10px]">MAX COMBO</div>
+            <div className="text-purple-300 font-bold text-sm">{maxCombo}x</div>
+          </div>
+          <div className="rounded-lg bg-slate-800/60 p-2">
+            <div className="text-slate-400 text-[10px]">LIVES</div>
+            <div className="text-emerald-300 font-bold text-sm">{lives}/{maxLives}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Rewards — appear in phase 2 */}
+      {phase >= 2 && (
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 my-3 animate-in fade-in zoom-in-50 duration-500">
+          <div className="text-[10px] text-amber-400 uppercase tracking-wider mb-1">REWARDS EARNED</div>
+          <div className="flex justify-center gap-4 text-sm">
+            <span className="text-amber-300 font-bold">🪙 {goldEarned}</span>
+            <span className="text-emerald-300 font-bold">✦ {Math.floor(goldEarned / 10)}</span>
+            <span className="text-purple-300 font-bold">◈ {Math.floor(goldEarned / 50)}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Continue button — appears in phase 3 */}
+      {phase >= 3 && (
+        <button
+          onClick={onContinue}
+          className="mt-4 min-h-[52px] px-8 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-purple-600 text-white font-bold text-base hover:from-amber-400 hover:to-purple-500 transition active:scale-95 shadow-lg animate-in fade-in zoom-in-50 duration-500"
+        >
+          Continue →
+        </button>
+      )}
+
+      {/* Skip button (tap to skip animation) */}
+      {phase < 3 && (
+        <button
+          onClick={() => { setShowStars(stars); setPhase(3); }}
+          className="mt-4 text-xs text-slate-500 hover:text-slate-300 transition"
+        >
+          Tap to skip →
+        </button>
+      )}
+    </>
   );
 }

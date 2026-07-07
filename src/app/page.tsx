@@ -28,6 +28,7 @@ import { GuildScreen } from "@/components/screens/GuildScreen";
 import { Toast } from "@/components/game/Toast";
 import { TopBar } from "@/components/game/TopBar";
 import { BottomNav } from "@/components/game/BottomNav";
+import { TutorialOverlay } from "@/components/game/TutorialOverlay";
 
 export default function Page() {
   const screen = useGameStore((s) => s.screen);
@@ -75,6 +76,7 @@ export default function Page() {
       </main>
       {showBottomNav && <BottomNav />}
       <Toast />
+      <TutorialOverlay />
     </div>
   );
 }
