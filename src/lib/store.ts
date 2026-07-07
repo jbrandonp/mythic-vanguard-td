@@ -26,7 +26,8 @@ export type Screen =
   | "yggdrasil_event"
   | "guild"
   | "daily_challenges"
-  | "achievements";
+  | "achievements"
+  | "territory_dungeons";
 
 export interface PlayerState {
   id: string;

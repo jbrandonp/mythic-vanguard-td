@@ -2,6 +2,8 @@
 /* eslint-disable react-hooks/refs */
 import { useGameStore } from "@/lib/store";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { sfx, initAudio } from "@/lib/audio";
+import { useHaptics } from "@/lib/useHaptics";
 import { getStage, ENEMY_TYPES } from "@/lib/campaign";
 import { buildTowerClimbStage } from "@/lib/modes";
 import { HERO_BY_ID, RARITY_COLORS } from "@/lib/heroes";
@@ -673,10 +675,24 @@ export function BattleScreen() {
       const dt = Math.min(0.05, (now - lastTime) / 1000) * speed;
       lastTime = now;
       if (stateRef.current && !paused && !result) {
+        const prevKills = stateRef.current.enemiesKilled;
+        const prevCombo = stateRef.current.combo;
         updateBattle(stateRef.current, dt);
+        // Play SFX on enemy kill
+        if (stateRef.current.enemiesKilled > prevKills) {
+          sfx.enemyDeath();
+          if (stateRef.current.combo > prevCombo && stateRef.current.combo % 5 === 0) {
+            sfx.combo(stateRef.current.combo / 5);
+          }
+        }
         // Check victory/defeat
-        if (stateRef.current.victory) setResult("won");
-        else if (stateRef.current.gameOver) setResult("lost");
+        if (stateRef.current.victory) {
+          setResult("won");
+          sfx.victory();
+        } else if (stateRef.current.gameOver) {
+          setResult("lost");
+          sfx.defeat();
+        }
       }
       drawScene(canvasRef.current, stateRef.current, selectedSlotIndex, selectedTower);
       rafId = requestAnimationFrame(loop);
@@ -739,6 +755,7 @@ export function BattleScreen() {
     const ok = placeTower(stateRef.current, { heroDef, level: owned.level, runes }, selectedSlotIndex);
     if (ok) {
       showToast(`${heroDef.name} deployed!`, "success");
+      sfx.towerPlaced();
       setSelectedSlotIndex(null);
       forceRender((n) => n + 1);
     } else {
@@ -751,6 +768,7 @@ export function BattleScreen() {
     if (!stateRef.current || selectedTower === null) return;
     const ok = triggerSkill(stateRef.current, selectedTower);
     if (!ok) showToast("Skill on cooldown", "info");
+    else sfx.skill();
   };
 
   // Upgrade selected tower
@@ -759,6 +777,7 @@ export function BattleScreen() {
     const ok = upgradeTower(stateRef.current, selectedTower);
     if (ok) {
       showToast("Tower upgraded!", "success");
+      sfx.coin();
       forceRender((n) => n + 1);
     } else {
       showToast("Not enough gold", "error");

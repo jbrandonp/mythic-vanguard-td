@@ -23,8 +23,11 @@ import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { YggdrasilEventScreen } from "@/components/screens/YggdrasilEventScreen";
 import { DailyChallengesScreen } from "@/components/screens/DailyChallengesScreen";
 import { AchievementsScreen } from "@/components/screens/AchievementsScreen";
+import { TerritoryDungeonsScreen } from "@/components/screens/TerritoryDungeonsScreen";
+import { GuildScreen } from "@/components/screens/GuildScreen";
 import { Toast } from "@/components/game/Toast";
 import { TopBar } from "@/components/game/TopBar";
+import { BottomNav } from "@/components/game/BottomNav";
 
 export default function Page() {
   const screen = useGameStore((s) => s.screen);
@@ -38,10 +41,16 @@ export default function Page() {
     }
   }, [token, screen]);
 
+  // Show bottom nav on these screens
+  const showBottomNav = !["boot", "battle"].includes(screen);
+
+  // Show top bar on these screens
+  const showTopBar = !["boot", "battle"].includes(screen);
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-950 via-purple-950 to-slate-900 text-slate-100">
-      {screen !== "boot" && screen !== "battle" && <TopBar />}
-      <main className="flex-1 flex flex-col">
+      {showTopBar && <TopBar />}
+      <main className={`flex-1 flex flex-col ${showBottomNav ? "pb-16" : ""}`}>
         {screen === "boot" && <BootScreen />}
         {screen === "main_menu" && <MainMenu />}
         {screen === "campaign" && <CampaignScreen />}
@@ -61,7 +70,10 @@ export default function Page() {
         {screen === "yggdrasil_event" && <YggdrasilEventScreen />}
         {screen === "daily_challenges" && <DailyChallengesScreen />}
         {screen === "achievements" && <AchievementsScreen />}
+        {screen === "territory_dungeons" && <TerritoryDungeonsScreen />}
+        {screen === "guild" && <GuildScreen />}
       </main>
+      {showBottomNav && <BottomNav />}
       <Toast />
     </div>
   );

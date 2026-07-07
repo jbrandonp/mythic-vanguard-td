@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HEROES, RARITY_COLORS } from "@/lib/heroes";
 import { BackButton } from "@/components/game/BackButton";
 import { HeroPortrait } from "@/components/game/HeroPortrait";
+import { sfx } from "@/lib/audio";
 
 export function GachaScreen() {
   const player = useGameStore((s) => s.player);
@@ -38,6 +39,10 @@ export function GachaScreen() {
       }
       setPullResults(data.pulls);
       setShowResults(true);
+      // Play SFX based on best rarity pulled
+      const hasLegendary = data.pulls.some((p: any) => p.rarity === "legendary");
+      if (hasLegendary) sfx.legendary();
+      else sfx.pull();
       await refreshPlayer();
     } catch (e: any) {
       showToast(e.message, "error");

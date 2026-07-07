@@ -85,6 +85,8 @@ export function MainMenu() {
     { id: "tower_climb", label: "Tower Climb", icon: "🗼", desc: `Floor ${player.towerClimbFloor}`, color: "from-cyan-600/70 to-blue-700/70", unlocked: player.level >= 20 || player.towerClimbFloor > 0 || player.campaignStage >= 10 },
     { id: "pvp", label: "Arena", icon: "⚔", desc: `${player.rankedRating} CR`, color: "from-red-600/70 to-rose-700/70", unlocked: player.level >= 25 || player.campaignStage >= 15 },
     { id: "inner_city", label: "Inner City", icon: "🏰", desc: "Resource gen", color: "from-stone-600/70 to-amber-700/70", unlocked: player.level >= 15 || player.campaignStage >= 8 },
+    { id: "territory_dungeons", label: "Territory", icon: "🗺", desc: "Async PvE", color: "from-teal-600/70 to-cyan-700/70", unlocked: player.level >= 30 || player.campaignStage >= 30 },
+    { id: "guild", label: "Guild", icon: "👥", desc: "Co-op raid", color: "from-orange-600/70 to-red-700/70", unlocked: true },
     { id: "yggdrasil_event", label: "Yggdrasil", icon: "🌳", desc: `${player.yggdrasilShards || 0} ◈`, color: "from-emerald-600/70 to-teal-700/70", unlocked: true },
     { id: "battle_pass", label: "Battle Pass", icon: "🎖", desc: player.battlePassOwned ? "Premium" : "Free", color: "from-yellow-600/70 to-amber-700/70", unlocked: true },
     { id: "daily_challenges", label: "Challenges", icon: "🎯", desc: "3 daily", color: "from-rose-600/70 to-pink-700/70", unlocked: true },
